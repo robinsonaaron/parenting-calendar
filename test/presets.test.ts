@@ -22,7 +22,7 @@ it.each([
 
 import type { Rotation } from "../src/index.js";
 
-function visits(rotation: Rotation) {
+function parentBBounds(rotation: Rotation) {
   const family = aFamily();
   family.calendars[0]!.regularSchedule.rotation = rotation;
   return resolveCalendar(family, "current", {
@@ -31,13 +31,13 @@ function visits(rotation: Rotation) {
 }
 
 it("defaults to Friday through Sunday every other week", () => {
-  expect(visits({ type: "alternating-weekends", weekendParent: "B" })).toEqual([
+  expect(parentBBounds({ type: "alternating-weekends", weekendParent: "B" })).toEqual([
     ["01T18:00", "03T18:00"], ["15T18:00", "17T18:00"],
   ]);
 });
 
 it("starts on the second Friday and includes Wednesday every week", () => {
-  expect(visits({
+  expect(parentBBounds({
     type: "alternating-weekends-with-one-weeknight", weekendParent: "B", firstWeekend: 2,
     weekendStart: { time: "15:10" }, weekendEnd: { weekday: 2, time: "08:00" },
     weeknight: { startTime: "16:00", endTime: "20:00" },
@@ -48,13 +48,13 @@ it("starts on the second Friday and includes Wednesday every week", () => {
 });
 
 it("keeps an overlapping weeknight inside the weekend as one stretch", () => {
-  expect(visits({
+  expect(parentBBounds({
     type: "alternating-weekends-with-one-weeknight", weekendParent: "B",
     weeknight: { weekday: 6, startTime: "16:00", endTime: "20:00" },
   })).toEqual([["01T18:00", "03T18:00"], ["09T16:00", "09T20:00"], ["15T18:00", "17T18:00"]]);
 });
 
-it("includes a first Monday visit before a second-week Friday through Tuesday", () => {
+it("includes first Monday Parenting Time before a second-week Friday through Tuesday", () => {
   const family = aFamily();
   const schedule = family.calendars[0]!.regularSchedule;
   schedule.startDate = "2027-01-04";

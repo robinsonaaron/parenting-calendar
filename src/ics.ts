@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { timezoneComponent } from "./timezone.js";
 import ical from "ical-generator";
 import type { Calendar, Family, ParentRole } from "./model.js";
-import type { Stretch } from "./resolve.js";
+import type { Stretch } from "./stretch.js";
 
 function parentTitle(family: Family, calendar: Calendar, role: ParentRole): string {
   const parentId = role === "A" ? calendar.parentA : calendar.parentB;
