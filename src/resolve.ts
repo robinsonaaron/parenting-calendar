@@ -1,5 +1,6 @@
 import { CLOCK_TIME, addDays, isLocalDate, localInstant, localMidnight } from "./time.js";
 import { holidayWindows } from "./holidays.js";
+import { calendarById } from "./family.js";
 import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
@@ -305,8 +306,7 @@ function summarize(stretches: Stretch[], overnights: Record<ParentRole, number>)
 }
 
 export function resolveCalendar(family: Family, calendarId: string, range: ExportRange): Resolution {
-  const calendar = family.calendars.find((c) => c.id === calendarId);
-  if (!calendar) throw new Error(`No Calendar with id "${calendarId}" in the Family`);
+  const calendar = calendarById(family, calendarId);
   validate(calendar, range);
 
   const zone = calendar.timezone;
