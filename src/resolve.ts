@@ -1,4 +1,4 @@
-import { DateTime } from "luxon";
+import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
   Calendar,
@@ -20,14 +20,34 @@ export interface Stretch {
   end: DateTime;
 }
 
-const other = (role: ParentRole): ParentRole => (role === "A" ? "B" : "A");
+const otherParent = (role: ParentRole): ParentRole => (role === "A" ? "B" : "A");
+
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function localInstant(date: LocalDate, time: LocalTime, zone: string): DateTime {
   return DateTime.fromISO(`${date}T${time}`, { zone });
 }
 
+function localMidnight(date: LocalDate, zone: string): DateTime {
+  return localInstant(date, "00:00", zone);
+}
+
 function addDays(date: LocalDate, days: number): LocalDate {
   return DateTime.fromISO(date, { zone: "UTC" }).plus({ days }).toISODate()!;
+}
+
+function validate(calendar: Calendar): void {
+  const problems: string[] = [];
+  if (!IANAZone.isValidZone(calendar.timezone)) {
+    problems.push(`Timezone "${calendar.timezone}" is not an IANA timezone`);
+  }
+  const exchangeTime = calendar.regularSchedule.exchangeTimes.default;
+  if (!CLOCK_TIME.test(exchangeTime)) {
+    problems.push(`Exchange time "${exchangeTime}" is not a clock time (HH:mm)`);
+  }
+  if (problems.length > 0) {
+    throw new Error(`Calendar "${calendar.name}": ${problems.join("; ")}`);
+  }
 }
 
 /** Back-to-back stretches of the Regular Schedule from its start until `until`. */
@@ -36,11 +56,11 @@ function regularStretches(calendar: Calendar, until: DateTime): Stretch[] {
   const zone = calendar.timezone;
   const stretches: Stretch[] = [];
   let parent = startingParent;
-  let start = localInstant(startDate, "00:00", zone);
+  let start = localMidnight(startDate, zone);
   for (let week = 1; start < until; week++) {
     const exchange = localInstant(addDays(startDate, 7 * week), exchangeTimes.default, zone);
     stretches.push({ parent, start, end: exchange });
-    parent = other(parent);
+    parent = otherParent(parent);
     start = exchange;
   }
   return stretches;
@@ -56,7 +76,7 @@ function clip(stretches: Stretch[], from: DateTime, to: DateTime): Stretch[] {
     .filter((s) => s.start < s.end);
 }
 
-const format = (instant: DateTime) => instant.toISO({ suppressMilliseconds: true })!;
+const toIsoInstant = (instant: DateTime) => instant.toISO({ suppressMilliseconds: true })!;
 
 function summarize(stretches: Stretch[]): Summary {
   const minutes: Record<ParentRole, number> = { A: 0, B: 0 };
@@ -72,16 +92,17 @@ function summarize(stretches: Stretch[]): Summary {
 export function resolveCalendar(family: Family, calendarId: string, range: ExportRange): Resolution {
   const calendar = family.calendars.find((c) => c.id === calendarId);
   if (!calendar) throw new Error(`No Calendar with id "${calendarId}" in the Family`);
+  validate(calendar);
 
   const zone = calendar.timezone;
-  const rangeStart = localInstant(range.startDate, "00:00", zone);
-  const rangeEnd = localInstant(addDays(range.endDate, 1), "00:00", zone);
+  const rangeStart = localMidnight(range.startDate, zone);
+  const rangeEnd = localMidnight(addDays(range.endDate, 1), zone);
 
   const stretches = clip(regularStretches(calendar, rangeEnd), rangeStart, rangeEnd);
   const intervals: ParentingTimeInterval[] = stretches.map((s) => ({
     parent: s.parent,
-    start: format(s.start),
-    end: format(s.end),
+    start: toIsoInstant(s.start),
+    end: toIsoInstant(s.end),
   }));
 
   return {

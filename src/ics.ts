@@ -13,13 +13,18 @@ function childNames(family: Family, calendar: Calendar): string[] {
 }
 
 export function toIcs(family: Family, calendar: Calendar, stretches: Stretch[]): string {
-  const cal = ical({
+  const icsCalendar = ical({
     name: calendar.name,
     timezone: { name: calendar.timezone, generator: getVtimezoneComponent },
   });
   const names = childNames(family, calendar);
   for (const s of stretches) {
-    cal.createEvent({
+    const startUtc = s.start.toUTC();
+    icsCalendar.createEvent({
+      // Same input must give the same file, and re-importing it must update events rather than
+      // duplicate them, so the UID and DTSTAMP derive from the stretch instead of randomness or now.
+      id: `${calendar.id}-${startUtc.toFormat("yyyyMMdd'T'HHmmss'Z'")}@parenting-calendar`,
+      stamp: startUtc,
       start: s.start,
       end: s.end,
       timezone: calendar.timezone,
@@ -27,5 +32,5 @@ export function toIcs(family: Family, calendar: Calendar, stretches: Stretch[]):
       description: names.length > 0 ? names.join(", ") : null,
     });
   }
-  return cal.toString();
+  return icsCalendar.toString();
 }
