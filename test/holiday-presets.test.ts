@@ -39,6 +39,11 @@ it("requires a Spring Break date for the exported year", () => {
   expect(() => parentBMinutesOn("2028-03-19", date)).toThrow(/Occasion.*2028/);
 });
 
+it("allows a missing previous Spring Break date when it can only end by opening midnight", () => {
+  const date = { type: "spring-break", dates: { 2027: "2027-03-19" } } as const;
+  expect(parentBMinutesOn("2027-01-01", date)).toBe(0);
+});
+
 it("rejects a missing Spring Break date when the previous year's window still intersects the Export Range", () => {
   const family = aFamily();
   family.calendars[0]!.holidays = [{

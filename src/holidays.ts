@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import type { Calendar, ExportRange, Family, HolidayDate } from "./model.js";
-import { CLOCK_TIME, addDays, isLocalDate, localInstant } from "./time.js";
+import { CLOCK_TIME, addDays, isLocalDate, localInstant, localMidnight } from "./time.js";
 import { isParentRole } from "./parent.js";
 import { singleParentWindow } from "./stretch.js";
 
@@ -66,6 +66,8 @@ export function holidayWindows(family: Family, calendar: Calendar, range: Export
   const from = DateTime.fromISO(range.startDate, { zone: "UTC" });
   const to = DateTime.fromISO(range.endDate, { zone: "UTC" });
   const afterLast = addDays(range.endDate, 1);
+  const opening = localMidnight(range.startDate, calendar.timezone);
+  const closing = localMidnight(afterLast, calendar.timezone);
   return (calendar.holidays ?? []).flatMap((holiday, index) => {
     const label = `Calendar "${calendar.name}", Holiday "${holiday.name || index + 1}"`;
     const { start, end, parent } = holiday;
@@ -75,19 +77,24 @@ export function holidayWindows(family: Family, calendar: Calendar, range: Export
         !(typeof parent === "string" ? [parent] : [parent?.odd, parent?.even]).every(isParentRole)) {
       throw new Error(`${label}: invalid Name, window or Parent`);
     }
-    // Invert both offsets to find Holiday dates that could reach the export.
-    const first = from.minus({ days: end.dayOffset });
-    const last = to.plus({ days: 1 - start.dayOffset });
+    // An end at opening midnight is excluded. A start at closing midnight counts
+    // for the final Overnight. Compare instants because clocks can skip midnight.
+    const endsAtOpening = localInstant(range.startDate, end.time, calendar.timezone).equals(opening);
+    const startsAtClosing = localInstant(afterLast, start.time, calendar.timezone).equals(closing);
+    const first = from.plus({ days: (endsAtOpening ? 1 : 0) - end.dayOffset });
+    const last = to.plus({ days: (startsAtClosing ? 1 : 0) - start.dayOffset });
     if (!first.isValid || !last.isValid) throw new Error(`${label}: invalid offsets`);
     const windows = [];
     for (let year = Math.min(first.year, from.year); year <= Math.max(last.year, to.year); year++) {
+      const exported = year >= from.year && year <= to.year;
+      if (!exported && (year < first.year || year > last.year)) continue;
       if (holiday.date.type === "fixed" && holiday.date.month === 2 && holiday.date.day === 29 &&
           !DateTime.utc(year).isInLeapYear) continue;
       const date = holidayDate(holiday.date, year, label, family, calendar);
       if (!date) throw new Error(`${label}: missing date for ${year}`);
       const startDay = addDays(date, start.dayOffset);
       const endDay = addDays(date, end.dayOffset);
-      if ((year < from.year || year > to.year) && (endDay < range.startDate || startDay > afterLast)) continue;
+      if (!exported && (endDay < range.startDate || startDay > afterLast)) continue;
       windows.push(singleParentWindow(label, {
         start: localInstant(startDay, start.time, calendar.timezone),
         end: localInstant(endDay, end.time, calendar.timezone),
