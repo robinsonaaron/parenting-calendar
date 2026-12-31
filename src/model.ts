@@ -73,9 +73,14 @@ export interface ParentSummary {
   elapsedMinutes: number;
   /** Share of the Export Range's elapsed time, 0-100. */
   elapsedPercent: number;
+  /** Dates whose closing local midnight belongs to this Parent. */
+  overnights: number;
+  /** Share of all Overnights in the Export Range, 0-100. */
+  overnightPercent: number;
 }
 
 export interface Summary {
+  intervals: ParentingTimeInterval[];
   parents: Record<ParentRole, ParentSummary>;
 }
 
