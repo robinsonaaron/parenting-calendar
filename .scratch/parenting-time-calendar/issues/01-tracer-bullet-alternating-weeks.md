@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] A Node.js/TypeScript project exists with a test runner, and tests run from one command.
 - [x] The public entry point accepts a **Family**, a **Calendar** in that **Family**, and an **Export Range** (inclusive local start and end dates).
