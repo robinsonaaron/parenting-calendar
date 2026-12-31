@@ -50,6 +50,27 @@ The types `2-2-3`, `2-2-5-5`, and `5-2-2-5` accept the same startWeekday
 and Exchange times as alternating weeks. Each number counts days before
 the next Exchange. The second week of 2-2-3 reverses the Parents.
 
+Use `alternating-weekends` for every other Friday through Sunday or
+`alternating-weekends-with-one-weeknight` to add a visit every week.
+Set `weekendParent` to the role receiving those visits and `startingParent` to
+the other role. The first week begins on `startWeekday` on or after the start
+date, defaulting to that date. Set `firstWeekend` to 1 (default) or 2.
+
+```json
+{
+  "type": "alternating-weekends-with-one-weeknight",
+  "weekendParent": "B",
+  "firstWeekend": 2,
+  "weekendStart": { "weekday": 5, "time": "15:10" },
+  "weekendEnd": { "weekday": 2, "time": "08:00" },
+  "weeknight": { "weekday": 3, "startTime": "16:00", "endTime": "20:00" }
+}
+```
+
+Weekend bounds are optional. Missing times use the weekday setting or default.
+For the weeknight preset, supply both times. The weekday defaults to Wednesday.
+An earlier end time means the following morning.
+
 For a custom Rotation, replace the regularSchedule settings with this example.
 
 ```json
