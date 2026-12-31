@@ -17,12 +17,16 @@ export interface Child {
 }
 
 export interface Family {
+  /** Stable, globally unique Family identifier for calendar imports. */
+  id?: string;
   parents: Parent[];
   children: Child[];
   calendars: Calendar[];
 }
 
 export interface Calendar {
+  /** ISO instant of the last revision, used for the iCalendar DTSTAMP. */
+  updatedAt?: string;
   id: string;
   name: string;
   /** Family Parent id filling the Parent A role. */

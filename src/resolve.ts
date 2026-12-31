@@ -36,9 +36,21 @@ function addDays(date: LocalDate, days: number): LocalDate {
   return DateTime.fromISO(date, { zone: "UTC" }).plus({ days }).toISODate()!;
 }
 
-function validate(calendar: Calendar): void {
+function isLocalDate(date: LocalDate): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date, { zone: "UTC" }).isValid;
+}
+
+function validate(calendar: Calendar, range: ExportRange): void {
   const problems: string[] = [];
-  if (!IANAZone.isValidZone(calendar.timezone)) {
+  const scheduleStart = calendar.regularSchedule.startDate;
+  if (!isLocalDate(scheduleStart)) {
+    problems.push(`Invalid Regular Schedule start date "${scheduleStart}"`);
+  } else if (!isLocalDate(range.startDate) || !isLocalDate(range.endDate)) {
+    problems.push(`Invalid Export Range dates "${range.startDate}" through "${range.endDate}"`);
+  } else if (range.endDate < range.startDate) {
+    problems.push("Export Range ends before it starts");
+  }
+  if (/^[+-]/.test(calendar.timezone) || !IANAZone.isValidZone(calendar.timezone)) {
     problems.push(`Timezone "${calendar.timezone}" is not an IANA timezone`);
   }
   const exchangeTime = calendar.regularSchedule.exchangeTimes.default;
@@ -92,7 +104,7 @@ function summarize(stretches: Stretch[]): Summary {
 export function resolveCalendar(family: Family, calendarId: string, range: ExportRange): Resolution {
   const calendar = family.calendars.find((c) => c.id === calendarId);
   if (!calendar) throw new Error(`No Calendar with id "${calendarId}" in the Family`);
-  validate(calendar);
+  validate(calendar, range);
 
   const zone = calendar.timezone;
   const rangeStart = localMidnight(range.startDate, zone);
