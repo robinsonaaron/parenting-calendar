@@ -4,12 +4,12 @@
 
 **Blocked by:** 08 (Custom Holidays)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Presets compute correct dates across several years: Thanksgiving Day, Thanksgiving Weekend, Christmas Eve, Christmas Day, New Year's Eve, New Year's Day, Mother's Day, Father's Day, Memorial Day, Independence Day, Labor Day, Halloween, and Easter.
-- [ ] Spring Break is a preset whose holiday date is supplied for each year, with the same missing-date error as custom per-year **Holidays**.
-- [ ] Preset **Holidays** that are not scheduled have no effect.
-- [ ] A birthday **Holiday** for a covered **Child** uses that **Child**'s birth month and day each year; February 29 falls on February 28 in non-leap years.
-- [ ] A birthday **Holiday** for a **Child** without a birth date, or for a **Child** the **Calendar** does not cover, is rejected with an error naming the **Child**.
-- [ ] Mother's Day and Father's Day can be assigned to a named **Parent** every year.
-- [ ] Tested through the public entry point.
+- [x] Presets compute correct dates across several years: Thanksgiving Day, Thanksgiving Weekend, Christmas Eve, Christmas Day, New Year's Eve, New Year's Day, Mother's Day, Father's Day, Memorial Day, Independence Day, Labor Day, Halloween, and Easter.
+- [x] Spring Break is a preset whose holiday date is supplied for each year, with the same missing-date error as custom per-year **Holidays**.
+- [x] Preset **Holidays** that are not scheduled have no effect.
+- [x] A birthday **Holiday** for a covered **Child** uses that **Child**'s birth month and day each year; February 29 falls on February 28 in non-leap years.
+- [x] A birthday **Holiday** for a **Child** without a birth date, or for a **Child** the **Calendar** does not cover, is rejected with an error naming the **Child**.
+- [x] Mother's Day and Father's Day can be assigned to a named **Parent** every year.
+- [x] Tested through the public entry point.
