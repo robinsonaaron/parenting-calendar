@@ -38,6 +38,14 @@ export interface Calendar {
   /** IANA timezone, e.g. `America/Chicago`. */
   timezone: string;
   regularSchedule: RegularSchedule;
+  seasonalSchedules?: SeasonalSchedule[];
+}
+
+export interface SeasonalSchedule extends RegularSchedule {
+  name: string;
+  endDate: LocalDate;
+  startTime?: LocalTime;
+  endTime?: LocalTime;
 }
 
 export interface RegularSchedule {

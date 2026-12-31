@@ -62,3 +62,11 @@ describe("Calendar export", () => {
   });
 
 });
+
+it.each([
+  [{ seasonalSchedules: [{ name: "Break", startDate: "2027-01-01", endDate: "2027-01-05" }] }, /Seasonal Schedule.*Break/],
+])("identifies incomplete JSON overrides %j", (input, error) => {
+  const family = aFamily();
+  Object.assign(family.calendars[0]!, input);
+  expect(() => resolveCalendar(family, "current", range)).toThrow(error);
+});
