@@ -15,6 +15,7 @@ import type {
   ParentSummary,
   ParentingTimeInterval,
   Resolution,
+  RegularSchedule,
   Summary,
 } from "./model.js";
 
@@ -125,9 +126,7 @@ function weekendExchanges(
   });
 }
 
-function rotationPattern(calendar: Calendar) {
-  const schedule = calendar.regularSchedule;
-  const label = `Calendar "${calendar.name}"`;
+function rotationPattern(schedule: RegularSchedule, label: string) {
   const { rotation, startingParent, startDate, exchangeTimes } = schedule;
   const error = (detail: string) => new Error(`${label}: invalid Rotation, ${detail}`);
   for (const [day, time] of Object.entries(exchangeTimes.byWeekday ?? {})) {
@@ -171,11 +170,11 @@ function rotationPattern(calendar: Calendar) {
   return { anchor: start, cycleDays, exchanges };
 }
 
-function regularStretches(calendar: Calendar, range: ExportRange, until: DateTime): Stretch[] {
-  const { anchor, cycleDays, exchanges, weekendParent } = rotationPattern(calendar);
-  const schedule = calendar.regularSchedule;
-  const zone = calendar.timezone;
-  let start = localMidnight(schedule.startDate, zone);
+function scheduleStretches(
+  schedule: RegularSchedule, label: string, zone: string, range: ExportRange, until: DateTime,
+  start = localMidnight(schedule.startDate, zone),
+): Stretch[] {
+  const { anchor, cycleDays, exchanges, weekendParent } = rotationPattern(schedule, label);
   const { startingParent, exchangeTimes } = schedule;
   const stretches: Stretch[] = [];
   let parent = startingParent;
@@ -219,6 +218,57 @@ function clip(stretches: Stretch[], from: DateTime, to: DateTime): Stretch[] {
       end: s.end > to ? to : s.end,
     }))
     .filter((s) => s.start < s.end);
+}
+
+interface Window {
+  label: string;
+  start: DateTime;
+  end: DateTime;
+  stretches: Stretch[];
+}
+
+function overlay(base: Stretch[], windows: Window[]): Stretch[] {
+  const result: Stretch[] = [];
+  let cursor = base[0]!.start;
+  const limit = base.at(-1)!.end;
+  let previous: Window | undefined;
+  for (const window of windows.sort((a, b) => a.start.toMillis() - b.start.toMillis())) {
+    if (window.end <= window.start) throw new Error(`${window.label}: end must follow start`);
+    if (previous && window.start < previous.end) {
+      throw new Error(`${previous.label} overlaps ${window.label}`);
+    }
+    previous = window;
+    if (window.end <= cursor || window.start >= limit) continue;
+    result.push(...clip(base, cursor, window.start));
+    result.push(...clip(window.stretches, window.start < cursor ? cursor : window.start,
+      window.end > limit ? limit : window.end));
+    cursor = window.end;
+  }
+  result.push(...clip(base, cursor, limit));
+  const merged: Stretch[] = [];
+  for (const stretch of result) {
+    const last = merged.at(-1);
+    if (last?.parent === stretch.parent) last.end = stretch.end;
+    else merged.push(stretch);
+  }
+  return merged;
+}
+
+function seasonalWindows(calendar: Calendar, range: ExportRange, until: DateTime): Window[] {
+  const zone = calendar.timezone;
+  return (calendar.seasonalSchedules ?? []).map((season, i) => {
+    const label = `Calendar "${calendar.name}", Seasonal Schedule "${season.name || i + 1}"`;
+    if (!isLocalDate(season.startDate) || !isLocalDate(season.endDate) ||
+        !CLOCK_TIME.test(season.exchangeTimes?.default) || !CLOCK_TIME.test(season.startTime ?? "00:00") ||
+        !CLOCK_TIME.test(season.endTime ?? "00:00")) throw new Error(`${label}: invalid date or time`);
+    const start = localInstant(season.startDate, season.startTime ?? "00:00", zone);
+    const end = season.endTime ? localInstant(season.endDate, season.endTime, zone)
+      : localMidnight(addDays(season.endDate, 1), zone);
+    const last = end < until ? end : until;
+    const stretches = scheduleStretches(season, label, zone,
+      { ...range, endDate: last.toISODate()! }, last, start);
+    return { label, start, end, stretches };
+  });
 }
 
 const toIsoInstant = (instant: DateTime) => instant.toISO({ suppressMilliseconds: true })!;
@@ -270,7 +320,8 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
   const afterLast = addDays(range.endDate, 1);
   const rangeEnd = localMidnight(afterLast, zone);
 
-  const schedule = regularStretches(calendar, range, rangeEnd);
+  const regular = scheduleStretches(calendar.regularSchedule, `Calendar "${calendar.name}"`, zone, range, rangeEnd);
+  const schedule = overlay(regular, seasonalWindows(calendar, range, rangeEnd));
   const stretches = clip(schedule, rangeStart, rangeEnd);
   const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
   const summary = summarize(stretches, overnights);

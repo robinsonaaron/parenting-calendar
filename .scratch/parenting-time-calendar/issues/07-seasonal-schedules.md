@@ -4,11 +4,11 @@
 
 **Blocked by:** 03 (Custom Rotation and per-weekday Exchange times)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A **Seasonal Schedule** replaces the **Regular Schedule** from local midnight on its start date to local midnight at the end of its end date.
-- [ ] When start and end **Exchange** times are supplied, the **Seasonal Schedule** begins and ends at those times instead of midnight.
-- [ ] Inside the range, the **Seasonal Schedule**'s starting **Parent** has the **Children** until its first **Exchange**, and its own **Rotation** anchors to its own start date.
-- [ ] After the range, **Parenting Time** matches what the **Regular Schedule** would have assigned with no **Seasonal Schedule** at all.
-- [ ] Several **Seasonal Schedules** may exist; abutting ranges are allowed and overlapping ranges are rejected with an error naming both.
-- [ ] Tested through the public entry point.
+- [x] A **Seasonal Schedule** replaces the **Regular Schedule** from local midnight on its start date to local midnight at the end of its end date.
+- [x] When start and end **Exchange** times are supplied, the **Seasonal Schedule** begins and ends at those times instead of midnight.
+- [x] Inside the range, the **Seasonal Schedule**'s starting **Parent** has the **Children** until its first **Exchange**, and its own **Rotation** anchors to its own start date.
+- [x] After the range, **Parenting Time** matches what the **Regular Schedule** would have assigned with no **Seasonal Schedule** at all.
+- [x] Several **Seasonal Schedules** may exist; abutting ranges are allowed and overlapping ranges are rejected with an error naming both.
+- [x] Tested through the public entry point.
