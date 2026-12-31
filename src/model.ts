@@ -58,7 +58,7 @@ export interface Exchange {
 }
 
 export type Rotation =
-  | { type: "alternating-weeks"; startWeekday?: Weekday }
+  | { type: "alternating-weeks" | "2-2-3" | "2-2-5-5" | "5-2-2-5"; startWeekday?: Weekday }
   | { type: "custom"; cycleDays: number; exchanges: Exchange[] };
 
 export interface ExchangeTimes {

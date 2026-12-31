@@ -46,6 +46,10 @@ For alternating weeks, set `rotation.startWeekday` to an ISO weekday
 (1 Monday through 7 Sunday). The first week starts on that weekday on or
 after startDate. The starting Parent also covers the days before it.
 
+The types `2-2-3`, `2-2-5-5`, and `5-2-2-5` accept the same startWeekday
+and Exchange times as alternating weeks. Each number counts days before
+the next Exchange. The second week of 2-2-3 reverses the Parents.
+
 For a custom Rotation, replace the regularSchedule settings with this example.
 
 ```json
