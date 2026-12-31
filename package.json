@@ -1,0 +1,43 @@
+{
+  "name": "parenting-calendar",
+  "version": "0.1.0",
+  "description": "Resolve a parenting-time Calendar into Parenting Time intervals, an .ics file, and a summary.",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/robinsonaaron/parenting-calendar.git"
+  },
+  "license": "ISC",
+  "homepage": "https://github.com/robinsonaaron/parenting-calendar#readme",
+  "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
+    "ical-generator": "^11.1.5",
+    "luxon": "^3.7.2"
+  },
+  "devDependencies": {
+    "@types/luxon": "^3.7.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.0"
+  }
+}
