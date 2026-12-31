@@ -49,6 +49,8 @@ function validate(calendar: Calendar, range: ExportRange): void {
     problems.push(`Invalid Export Range dates "${range.startDate}" through "${range.endDate}"`);
   } else if (range.endDate < range.startDate) {
     problems.push("Export Range ends before it starts");
+  } else if (range.startDate < scheduleStart) {
+    problems.push(`Export Range starts before the Regular Schedule on ${scheduleStart}`);
   }
   if (/^[+-]/.test(calendar.timezone) || !IANAZone.isValidZone(calendar.timezone)) {
     problems.push(`Timezone "${calendar.timezone}" is not an IANA timezone`);
@@ -62,14 +64,14 @@ function validate(calendar: Calendar, range: ExportRange): void {
   }
 }
 
-/** Back-to-back stretches of the Regular Schedule from its start until `until`. */
+/** Include the stretch owning the closing midnight for the final Overnight. */
 function regularStretches(calendar: Calendar, until: DateTime): Stretch[] {
   const { startDate, startingParent, exchangeTimes } = calendar.regularSchedule;
   const zone = calendar.timezone;
   const stretches: Stretch[] = [];
   let parent = startingParent;
   let start = localMidnight(startDate, zone);
-  for (let week = 1; start < until; week++) {
+  for (let week = 1; start <= until; week++) {
     const exchange = localInstant(addDays(startDate, 7 * week), exchangeTimes.default, zone);
     stretches.push({ parent, start, end: exchange });
     parent = otherParent(parent);
@@ -90,15 +92,41 @@ function clip(stretches: Stretch[], from: DateTime, to: DateTime): Stretch[] {
 
 const toIsoInstant = (instant: DateTime) => instant.toISO({ suppressMilliseconds: true })!;
 
-function summarize(stretches: Stretch[]): Summary {
+function countOvernights(
+  stretches: Stretch[],
+  startDate: LocalDate,
+  afterLast: LocalDate,
+  zone: string,
+) {
+  const counts = { A: 0, B: 0 };
+  let index = 0;
+  let date = startDate;
+  while (date !== afterLast) {
+    date = addDays(date, 1);
+    const midnight = localMidnight(date, zone);
+    while (stretches[index]!.end <= midnight) index++;
+    counts[stretches[index]!.parent]++;
+  }
+  return counts;
+}
+
+function summarize(stretches: Stretch[], overnights: Record<ParentRole, number>): Summary {
   const minutes: Record<ParentRole, number> = { A: 0, B: 0 };
   for (const s of stretches) minutes[s.parent] += s.end.diff(s.start, "minutes").minutes;
   const total = minutes.A + minutes.B;
+  const nights = overnights.A + overnights.B;
   const parentSummary = (role: ParentRole): ParentSummary => ({
     elapsedMinutes: minutes[role],
     elapsedPercent: total === 0 ? 0 : (minutes[role] / total) * 100,
+    overnights: overnights[role],
+    overnightPercent: (overnights[role] / nights) * 100,
   });
-  return { parents: { A: parentSummary("A"), B: parentSummary("B") } };
+  const intervals: ParentingTimeInterval[] = stretches.map((s) => ({
+    parent: s.parent,
+    start: toIsoInstant(s.start),
+    end: toIsoInstant(s.end),
+  }));
+  return { intervals, parents: { A: parentSummary("A"), B: parentSummary("B") } };
 }
 
 export function resolveCalendar(family: Family, calendarId: string, range: ExportRange): Resolution {
@@ -108,18 +136,17 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
 
   const zone = calendar.timezone;
   const rangeStart = localMidnight(range.startDate, zone);
-  const rangeEnd = localMidnight(addDays(range.endDate, 1), zone);
+  const afterLast = addDays(range.endDate, 1);
+  const rangeEnd = localMidnight(afterLast, zone);
 
-  const stretches = clip(regularStretches(calendar, rangeEnd), rangeStart, rangeEnd);
-  const intervals: ParentingTimeInterval[] = stretches.map((s) => ({
-    parent: s.parent,
-    start: toIsoInstant(s.start),
-    end: toIsoInstant(s.end),
-  }));
+  const schedule = regularStretches(calendar, rangeEnd);
+  const stretches = clip(schedule, rangeStart, rangeEnd);
+  const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
+  const summary = summarize(stretches, overnights);
 
   return {
-    intervals,
-    summary: summarize(stretches),
+    intervals: summary.intervals,
+    summary,
     ics: toIcs(family, calendar, stretches),
   };
 }

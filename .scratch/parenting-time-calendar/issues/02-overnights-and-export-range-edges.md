@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Tracer bullet: alternating weeks to `.ics` and elapsed-time summary)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] For each date from the range start date through the range end date, the **Parent** who has the **Children** at local midnight at the end of that date is credited with that **Overnight**.
-- [ ] The summary reports each **Parent**'s **Overnight** count and **Overnight** percentage.
-- [ ] Intervals that start before the range or end after it are clipped to the range in the intervals, totals, and `.ics` events.
-- [ ] An **Export Range** that begins before the **Regular Schedule** start date is rejected with an error naming the **Calendar**.
-- [ ] The summary includes the resolved **Parenting Time** intervals.
-- [ ] Tested through the public entry point.
+- [x] For each date from the range start date through the range end date, the **Parent** who has the **Children** at local midnight at the end of that date is credited with that **Overnight**.
+- [x] The summary reports each **Parent**'s **Overnight** count and **Overnight** percentage.
+- [x] Intervals that start before the range or end after it are clipped to the range in the intervals, totals, and `.ics` events.
+- [x] An **Export Range** that begins before the **Regular Schedule** start date is rejected with an error naming the **Calendar**.
+- [x] The summary includes the resolved **Parenting Time** intervals.
+- [x] Tested through the public entry point.
