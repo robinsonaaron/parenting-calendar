@@ -298,7 +298,7 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
 
   const regular = scheduleStretches(calendar.regularSchedule, `Calendar "${calendar.name}"`, zone, range, rangeEnd);
   const seasonal = overlay(regular, seasonalWindows(calendar, range, rangeEnd));
-  const schedule = overlay(seasonal, holidayWindows(calendar, range));
+  const schedule = overlay(seasonal, holidayWindows(family, calendar, range));
   const stretches = clip(schedule, rangeStart, rangeEnd);
   const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
   const summary = summarize(stretches, overnights);

@@ -12,6 +12,7 @@ export interface Parent {
 }
 
 export interface Child {
+  birthDate?: LocalDate;
   id: string;
   name?: string;
 }
@@ -127,7 +128,11 @@ export interface Resolution {
 
 export type HolidayDate =
   | { type: "fixed"; month: number; day: number }
-  | { type: "per-year"; dates: Record<number, LocalDate> };
+  | { type: "birthday"; childId: string }
+  | { type: "thanksgiving-day" | "thanksgiving-weekend" | "christmas-eve" | "christmas-day"
+      | "new-years-eve" | "new-years-day" | "mothers-day" | "fathers-day" | "memorial-day"
+      | "independence-day" | "labor-day" | "halloween" | "easter" }
+  | { type: "per-year" | "spring-break"; dates: Record<number, LocalDate> };
 
 export interface Holiday {
   name: string;
