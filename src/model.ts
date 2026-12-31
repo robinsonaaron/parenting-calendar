@@ -39,6 +39,7 @@ export interface Calendar {
   timezone: string;
   regularSchedule: RegularSchedule;
   seasonalSchedules?: SeasonalSchedule[];
+  holidays?: Holiday[];
 }
 
 export interface SeasonalSchedule extends RegularSchedule {
@@ -122,4 +123,16 @@ export interface Resolution {
   summary: Summary;
   /** RFC 5545 calendar with one event per continuous stretch with one Parent. */
   ics: string;
+}
+
+export type HolidayDate =
+  | { type: "fixed"; month: number; day: number }
+  | { type: "per-year"; dates: Record<number, LocalDate> };
+
+export interface Holiday {
+  name: string;
+  date: HolidayDate;
+  start: { dayOffset: number; time: LocalTime };
+  end: { dayOffset: number; time: LocalTime };
+  parent: ParentRole | { odd: ParentRole; even: ParentRole };
 }
