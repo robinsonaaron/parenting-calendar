@@ -1,6 +1,8 @@
 import { DateTime } from "luxon";
 import type { Calendar, ExportRange, Family, HolidayDate } from "./model.js";
 import { CLOCK_TIME, addDays, isLocalDate, localInstant } from "./time.js";
+import { isParentRole } from "./parent.js";
+import { singleParentWindow } from "./stretch.js";
 
 // Gregorian Easter, Meeus/Jones/Butcher algorithm.
 function easter(year: number) {
@@ -70,7 +72,7 @@ export function holidayWindows(family: Family, calendar: Calendar, range: Export
     if (typeof holiday.name !== "string" || !holiday.name.trim() || !holiday.date ||
         ![start, end].every(b => Number.isSafeInteger(b?.dayOffset) && CLOCK_TIME.test(b.time)) ||
         start.dayOffset > end.dayOffset || (start.dayOffset === end.dayOffset && start.time >= end.time) ||
-        !(typeof parent === "string" ? [parent] : [parent?.odd, parent?.even]).every(p => p === "A" || p === "B")) {
+        !(typeof parent === "string" ? [parent] : [parent?.odd, parent?.even]).every(isParentRole)) {
       throw new Error(`${label}: invalid Name, window or Parent`);
     }
     // Invert both offsets to find Holiday dates that could reach the export.
@@ -82,19 +84,15 @@ export function holidayWindows(family: Family, calendar: Calendar, range: Export
       if (holiday.date.type === "fixed" && holiday.date.month === 2 && holiday.date.day === 29 &&
           !DateTime.utc(year).isInLeapYear) continue;
       const date = holidayDate(holiday.date, year, label, family, calendar);
-      if (!date) {
-        if (year >= from.year && year <= to.year) throw new Error(`${label}: missing date for ${year}`);
-        continue;
-      }
+      if (!date) throw new Error(`${label}: missing date for ${year}`);
       const startDay = addDays(date, start.dayOffset);
       const endDay = addDays(date, end.dayOffset);
       if ((year < from.year || year > to.year) && (endDay < range.startDate || startDay > afterLast)) continue;
-      const interval = {
+      windows.push(singleParentWindow(label, {
         start: localInstant(startDay, start.time, calendar.timezone),
         end: localInstant(endDay, end.time, calendar.timezone),
         parent: typeof parent === "string" ? parent : year % 2 ? parent.odd : parent.even,
-      };
-      windows.push({ label, ...interval, stretches: [interval] });
+      }));
     }
     return windows;
   });

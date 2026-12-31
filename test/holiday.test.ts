@@ -22,6 +22,20 @@ it("uses the Holiday year even when only the prior December is exported", () => 
   ]);
 });
 
+it("rejects a missing per-year Holiday date when the previous year's window still intersects the Export Range", () => {
+  const family = aFamily();
+  family.calendars[0]!.holidays = [{
+    name: "New Year's Eve",
+    date: { type: "per-year", dates: { 2027: "2027-12-31" } },
+    start: { dayOffset: 0, time: "18:00" },
+    end: { dayOffset: 1, time: "12:00" },
+    parent: "B",
+  }];
+  expect(() => resolveCalendar(family, "current", {
+    startDate: "2027-01-01", endDate: "2027-01-02",
+  })).toThrow(/New Year's Eve.*2026/);
+});
+
 it("applies adjacent per-year and fixed windows and reports both conflicts and missing years", () => {
   const family = aFamily();
   const morning: Holiday = {

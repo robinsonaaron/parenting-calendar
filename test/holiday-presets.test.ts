@@ -39,6 +39,20 @@ it("requires a Spring Break date for the exported year", () => {
   expect(() => parentBMinutesOn("2028-03-19", date)).toThrow(/Occasion.*2028/);
 });
 
+it("rejects a missing Spring Break date when the previous year's window still intersects the Export Range", () => {
+  const family = aFamily();
+  family.calendars[0]!.holidays = [{
+    name: "Spring Break",
+    date: { type: "spring-break", dates: { 2027: "2027-03-19" } },
+    start: { dayOffset: 0, time: "18:00" },
+    end: { dayOffset: 1, time: "12:00" },
+    parent: "B",
+  }];
+  expect(() => resolveCalendar(family, "current", {
+    startDate: "2027-01-01", endDate: "2027-01-02",
+  })).toThrow(/Spring Break.*2026/);
+});
+
 it("uses a covered Child's birthday and handles leap years", () => {
   const birthday = { type: "birthday", childId: "c1" } as const;
   expect(parentBMinutesOn("2027-02-28", birthday, "2020-02-29")).toBe(1440);
