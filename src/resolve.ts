@@ -1,3 +1,4 @@
+import { Temporal } from "@js-temporal/polyfill";
 import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
@@ -27,7 +28,13 @@ const otherParent = (role: ParentRole): ParentRole => (role === "A" ? "B" : "A")
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function localInstant(date: LocalDate, time: LocalTime, zone: string): DateTime {
-  return DateTime.fromISO(`${date}T${time}`, { zone });
+  const requested = Temporal.PlainDateTime.from(`${date}T${time}`);
+  const earlier = requested.toZonedDateTime(zone, { disambiguation: "earlier" });
+  // In a gap the earlier candidate precedes the jump. Use the jump itself.
+  const instant = earlier.toPlainDateTime().equals(requested)
+    ? earlier
+    : earlier.getTimeZoneTransition("next")!;
+  return DateTime.fromMillis(instant.epochMilliseconds, { zone });
 }
 
 function localMidnight(date: LocalDate, zone: string): DateTime {
