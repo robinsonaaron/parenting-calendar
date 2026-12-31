@@ -5,6 +5,8 @@ import type {
   Calendar,
   Exchange,
   Weekday,
+  WeekendRotation,
+  ExchangeTimes,
   ExportRange,
   Family,
   LocalDate,
@@ -51,7 +53,7 @@ function isLocalDate(date: LocalDate): boolean {
 
 function validate(calendar: Calendar, range: ExportRange): void {
   const problems: string[] = [];
-  const scheduleStart = calendar.regularSchedule.startDate;
+  const scheduleStart = calendar.regularSchedule?.startDate;
   if (!isLocalDate(scheduleStart)) {
     problems.push(`Invalid Regular Schedule start date "${scheduleStart}"`);
   } else if (!isLocalDate(range.startDate) || !isLocalDate(range.endDate)) {
@@ -64,7 +66,7 @@ function validate(calendar: Calendar, range: ExportRange): void {
   if (/^[+-]/.test(calendar.timezone) || !IANAZone.isValidZone(calendar.timezone)) {
     problems.push(`Timezone "${calendar.timezone}" is not an IANA timezone`);
   }
-  const exchangeTime = calendar.regularSchedule.exchangeTimes.default;
+  const exchangeTime = calendar.regularSchedule?.exchangeTimes?.default;
   if (!CLOCK_TIME.test(exchangeTime)) {
     problems.push(`Exchange time "${exchangeTime}" is not a clock time (HH:mm)`);
   }
@@ -80,20 +82,74 @@ const presetOffsets = {
   "5-2-2-5": [0, 5, 7, 9],
 };
 
+function exchangeTime(times: ExchangeTimes, weekday: Weekday, explicit?: string) {
+  return explicit ?? times.byWeekday?.[weekday] ?? times.default;
+}
+
+function weekendExchanges(
+  rotation: WeekendRotation, weekday: number, times: ExchangeTimes, error: (detail: string) => Error,
+): Exchange[] {
+  const { weekendParent, firstWeekend = 1 } = rotation;
+  if (!["A", "B"].includes(weekendParent) || ![1, 2].includes(firstWeekend)) {
+    throw error("invalid weekend Parent or week");
+  }
+  const dayOffset = (day: Weekday) => {
+    if (!Number.isInteger(day) || day < 1 || day > 7) throw error("invalid weekday");
+    return (day - weekday + 7) % 7;
+  };
+  const first = rotation.weekendStart?.weekday ?? 5;
+  const last = rotation.weekendEnd?.weekday ?? 7;
+  const day = dayOffset(first) + (firstWeekend - 1) * 7;
+  const duration = (dayOffset(last) - dayOffset(first) + 7) % 7;
+  const start = exchangeTime(times, first, rotation.weekendStart?.time);
+  const end = exchangeTime(times, last, rotation.weekendEnd?.time);
+  const windows = [{ day, start, end, duration }];
+  if (rotation.type === "alternating-weekends-with-one-weeknight") {
+    if (!rotation.weeknight) throw error("missing weeknight");
+    const { weekday = 3, startTime, endTime } = rotation.weeknight;
+    for (const week of [0, 7]) {
+      windows.push({ day: week + dayOffset(weekday), start: startTime, end: endTime,
+        duration: endTime < startTime ? 1 : 0 });
+    }
+  }
+
+  // Keep an end beyond day 13 attached to the visit that actually started it.
+  return windows.flatMap(({ day, start, end, duration }) => {
+    if (!CLOCK_TIME.test(start) || !CLOCK_TIME.test(end) || (!duration && end <= start)) {
+      throw error("invalid weekend or weeknight times");
+    }
+    return [
+      { dayOffset: day, time: start, parent: weekendParent },
+      { dayOffset: day + duration, time: end, parent: otherParent(weekendParent) },
+    ];
+  });
+}
+
 function rotationPattern(calendar: Calendar) {
-  const { rotation, startingParent, startDate, exchangeTimes } = calendar.regularSchedule;
-  const error = (detail: string) => new Error(`Calendar "${calendar.name}": invalid Rotation, ${detail}`);
+  const schedule = calendar.regularSchedule;
+  const label = `Calendar "${calendar.name}"`;
+  const { rotation, startingParent, startDate, exchangeTimes } = schedule;
+  const error = (detail: string) => new Error(`${label}: invalid Rotation, ${detail}`);
   for (const [day, time] of Object.entries(exchangeTimes.byWeekday ?? {})) {
     if (!/^[1-7]$/.test(day) || !CLOCK_TIME.test(time)) throw error("invalid weekday or time");
   }
   if (startingParent !== "A" && startingParent !== "B") throw error("unknown starting Parent");
   const start = DateTime.fromISO(startDate, { zone: "UTC" });
+  if (!rotation) throw error("missing type");
   if (rotation.type !== "custom") {
-    if (!Object.hasOwn(presetOffsets, rotation.type)) throw error("unknown type");
     const weekday = rotation.startWeekday ?? start.weekday;
     if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw error("invalid start weekday");
+    const anchor = start.plus({ days: (weekday - start.weekday + 7) % 7 });
+    if (rotation.type === "alternating-weekends" || rotation.type === "alternating-weekends-with-one-weeknight") {
+      if (rotation.weekendParent === startingParent) {
+        throw error("starting Parent must be the Parent outside the weekend visits");
+      }
+      return { anchor, cycleDays: 14, weekendParent: rotation.weekendParent,
+        exchanges: weekendExchanges(rotation, weekday, exchangeTimes, error) };
+    }
+    if (!Object.hasOwn(presetOffsets, rotation.type)) throw error("unknown type");
     return {
-      anchor: start.plus({ days: (weekday - start.weekday + 7) % 7 }),
+      anchor,
       cycleDays: 14,
       exchanges: presetOffsets[rotation.type].map((dayOffset, i): Exchange => ({
         dayOffset,
@@ -116,28 +172,39 @@ function rotationPattern(calendar: Calendar) {
 }
 
 function regularStretches(calendar: Calendar, range: ExportRange, until: DateTime): Stretch[] {
-  const { anchor, cycleDays, exchanges } = rotationPattern(calendar);
-  const { startingParent, exchangeTimes, startDate } = calendar.regularSchedule;
+  const { anchor, cycleDays, exchanges, weekendParent } = rotationPattern(calendar);
+  const schedule = calendar.regularSchedule;
   const zone = calendar.timezone;
+  let start = localMidnight(schedule.startDate, zone);
+  const { startingParent, exchangeTimes } = schedule;
   const stretches: Stretch[] = [];
   let parent = startingParent;
-  let start = localMidnight(startDate, zone);
+  const effectiveStart = start;
   // One preceding cycle establishes the Parent at the opening boundary.
   const elapsed = DateTime.fromISO(range.startDate, { zone: "UTC" }).diff(anchor, "days").days;
   const firstCycle = Math.max(0, Math.floor(elapsed / cycleDays) - 1);
   const lastDay = DateTime.fromISO(range.endDate, { zone: "UTC" }).diff(anchor, "days").days + 1;
+  const changes: { at: DateTime; parent: ParentRole }[] = [];
   for (let day = firstCycle * cycleDays; day <= lastDay; day += cycleDays) {
-    const changes = exchanges.filter(e => day + e.dayOffset <= lastDay).map(e => {
-      const date = anchor.plus({ days: day + e.dayOffset });
-      const time = e.time ?? exchangeTimes.byWeekday?.[date.weekday as Weekday] ?? exchangeTimes.default;
-      return { at: localInstant(date.toISODate()!, time, zone), parent: e.parent };
-    }).sort((a, b) => a.at.toMillis() - b.at.toMillis());
-    for (const change of changes) {
-      if (change.at > until || change.parent === parent) continue;
-      if (change.at > start) stretches.push({ parent, start, end: change.at });
-      parent = change.parent;
-      start = change.at;
+    for (const exchange of exchanges) {
+      if (day + exchange.dayOffset > lastDay) continue;
+      const date = anchor.plus({ days: day + exchange.dayOffset });
+      const time = exchangeTime(exchangeTimes, date.weekday as Weekday, exchange.time);
+      changes.push({ at: localInstant(date.toISODate()!, time, zone), parent: exchange.parent });
     }
+  }
+  let visits = 0;
+  for (const change of changes.sort((a, b) => a.at.toMillis() - b.at.toMillis())) {
+    if (change.at < effectiveStart || change.at > until) continue;
+    if (weekendParent) {
+      // A weeknight inside a weekend must not cut the weekend short.
+      visits = Math.max(0, visits + (change.parent === weekendParent ? 1 : -1));
+      if (visits && change.parent !== weekendParent) continue;
+    }
+    if (change.parent === parent) continue;
+    if (change.at > start) stretches.push({ parent, start, end: change.at });
+    parent = change.parent;
+    start = change.at;
   }
   // Include the final midnight for Overnight credit, then clip before export.
   stretches.push({ parent, start, end: until.plus({ milliseconds: 1 }) });

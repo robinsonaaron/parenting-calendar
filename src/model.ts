@@ -57,7 +57,20 @@ export interface Exchange {
   time?: LocalTime;
 }
 
+export type WeekendRotation = (
+  | { type: "alternating-weekends" }
+  | { type: "alternating-weekends-with-one-weeknight";
+      weeknight: { weekday?: Weekday; startTime: LocalTime; endTime: LocalTime } }
+) & {
+  weekendParent: ParentRole;
+  startWeekday?: Weekday;
+  firstWeekend?: 1 | 2;
+  weekendStart?: { weekday?: Weekday; time?: LocalTime };
+  weekendEnd?: { weekday?: Weekday; time?: LocalTime };
+}
+
 export type Rotation =
+  | WeekendRotation
   | { type: "alternating-weeks" | "2-2-3" | "2-2-5-5" | "5-2-2-5"; startWeekday?: Weekday }
   | { type: "custom"; cycleDays: number; exchanges: Exchange[] };
 
