@@ -1,4 +1,5 @@
-import { Temporal } from "@js-temporal/polyfill";
+import { CLOCK_TIME, addDays, isLocalDate, localInstant, localMidnight } from "./time.js";
+import { holidayWindows } from "./holidays.js";
 import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
@@ -10,7 +11,6 @@ import type {
   ExportRange,
   Family,
   LocalDate,
-  LocalTime,
   ParentRole,
   ParentSummary,
   ParentingTimeInterval,
@@ -27,30 +27,6 @@ export interface Stretch {
 }
 
 const otherParent = (role: ParentRole): ParentRole => (role === "A" ? "B" : "A");
-
-const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-function localInstant(date: LocalDate, time: LocalTime, zone: string): DateTime {
-  const requested = Temporal.PlainDateTime.from(`${date}T${time}`);
-  const earlier = requested.toZonedDateTime(zone, { disambiguation: "earlier" });
-  // In a gap the earlier candidate precedes the jump. Use the jump itself.
-  const instant = earlier.toPlainDateTime().equals(requested)
-    ? earlier
-    : earlier.getTimeZoneTransition("next")!;
-  return DateTime.fromMillis(instant.epochMilliseconds, { zone });
-}
-
-function localMidnight(date: LocalDate, zone: string): DateTime {
-  return localInstant(date, "00:00", zone);
-}
-
-function addDays(date: LocalDate, days: number): LocalDate {
-  return DateTime.fromISO(date, { zone: "UTC" }).plus({ days }).toISODate()!;
-}
-
-function isLocalDate(date: LocalDate): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && DateTime.fromISO(date, { zone: "UTC" }).isValid;
-}
 
 function validate(calendar: Calendar, range: ExportRange): void {
   const problems: string[] = [];
@@ -321,7 +297,8 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
   const rangeEnd = localMidnight(afterLast, zone);
 
   const regular = scheduleStretches(calendar.regularSchedule, `Calendar "${calendar.name}"`, zone, range, rangeEnd);
-  const schedule = overlay(regular, seasonalWindows(calendar, range, rangeEnd));
+  const seasonal = overlay(regular, seasonalWindows(calendar, range, rangeEnd));
+  const schedule = overlay(seasonal, holidayWindows(calendar, range));
   const stretches = clip(schedule, rangeStart, rangeEnd);
   const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
   const summary = summarize(stretches, overnights);

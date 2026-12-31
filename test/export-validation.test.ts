@@ -65,6 +65,7 @@ describe("Calendar export", () => {
 
 it.each([
   [{ seasonalSchedules: [{ name: "Break", startDate: "2027-01-01", endDate: "2027-01-05" }] }, /Seasonal Schedule.*Break/],
+  [{ holidays: [{ name: 42 }] }, /Holiday.*42/],
 ])("identifies incomplete JSON overrides %j", (input, error) => {
   const family = aFamily();
   Object.assign(family.calendars[0]!, input);
