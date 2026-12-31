@@ -1,5 +1,6 @@
 import { CLOCK_TIME, addDays, isLocalDate, localInstant, localMidnight } from "./time.js";
 import { holidayWindows } from "./holidays.js";
+import { calendarById } from "./family.js";
 import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
@@ -247,6 +248,24 @@ function seasonalWindows(calendar: Calendar, range: ExportRange, until: DateTime
   });
 }
 
+function changeWindows(calendar: Calendar): Window[] {
+  return (calendar.oneTimeChanges ?? []).map((change, i) => {
+    const label = `Calendar "${calendar.name}", One-Time Change "${change.name || i + 1}"`;
+    function instant(value: string) {
+      if (typeof value !== "string") throw new Error(`${label}: missing date and time`);
+      const [date, time, ...rest] = value.split("T");
+      if (!date || !time || rest.length || !isLocalDate(date) || !CLOCK_TIME.test(time)) {
+        throw new Error(`${label}: invalid local date and time "${value}"`);
+      }
+      return localInstant(date, time, calendar.timezone);
+    }
+    const { parent } = change;
+    if (parent !== "A" && parent !== "B") throw new Error(`${label}: unknown Parent`);
+    const stretch = { parent, start: instant(change.start), end: instant(change.end) };
+    return { label, ...stretch, stretches: [stretch] };
+  });
+}
+
 const toIsoInstant = (instant: DateTime) => instant.toISO({ suppressMilliseconds: true })!;
 
 function countOvernights(
@@ -287,8 +306,7 @@ function summarize(stretches: Stretch[], overnights: Record<ParentRole, number>)
 }
 
 export function resolveCalendar(family: Family, calendarId: string, range: ExportRange): Resolution {
-  const calendar = family.calendars.find((c) => c.id === calendarId);
-  if (!calendar) throw new Error(`No Calendar with id "${calendarId}" in the Family`);
+  const calendar = calendarById(family, calendarId);
   validate(calendar, range);
 
   const zone = calendar.timezone;
@@ -298,7 +316,8 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
 
   const regular = scheduleStretches(calendar.regularSchedule, `Calendar "${calendar.name}"`, zone, range, rangeEnd);
   const seasonal = overlay(regular, seasonalWindows(calendar, range, rangeEnd));
-  const schedule = overlay(seasonal, holidayWindows(family, calendar, range));
+  const holidays = overlay(seasonal, holidayWindows(family, calendar, range));
+  const schedule = overlay(holidays, changeWindows(calendar));
   const stretches = clip(schedule, rangeStart, rangeEnd);
   const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
   const summary = summarize(stretches, overnights);

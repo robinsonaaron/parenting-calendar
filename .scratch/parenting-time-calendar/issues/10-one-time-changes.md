@@ -4,11 +4,11 @@
 
 **Blocked by:** 08 (Custom Holidays)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A **One-Time Change** overrides the **Regular Schedule**, any **Seasonal Schedule**, and any **Holiday** inside its interval.
-- [ ] Delaying an **Exchange** (for example, a Friday 18:00 handoff moved to 20:00) keeps the current **Parent** until the new time, then the usual **Parent** resumes.
-- [ ] After a **One-Time Change** ends, **Parenting Time** returns to whichever lower layer applies, and the **Regular Schedule** shows no drift.
-- [ ] Abutting **One-Time Changes** are allowed; overlapping ones are rejected with an error naming both.
-- [ ] Full priority order is verified in one scenario: **Regular Schedule**, then **Seasonal Schedule**, then **Holiday**, then **One-Time Change**.
-- [ ] Tested through the public entry point.
+- [x] A **One-Time Change** overrides the **Regular Schedule**, any **Seasonal Schedule**, and any **Holiday** inside its interval.
+- [x] Delaying an **Exchange** (for example, a Friday 18:00 handoff moved to 20:00) keeps the current **Parent** until the new time, then the usual **Parent** resumes.
+- [x] After a **One-Time Change** ends, **Parenting Time** returns to whichever lower layer applies, and the **Regular Schedule** shows no drift.
+- [x] Abutting **One-Time Changes** are allowed; overlapping ones are rejected with an error naming both.
+- [x] Full priority order is verified in one scenario: **Regular Schedule**, then **Seasonal Schedule**, then **Holiday**, then **One-Time Change**.
+- [x] Tested through the public entry point.

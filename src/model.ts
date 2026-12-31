@@ -41,6 +41,15 @@ export interface Calendar {
   regularSchedule: RegularSchedule;
   seasonalSchedules?: SeasonalSchedule[];
   holidays?: Holiday[];
+  oneTimeChanges?: OneTimeChange[];
+}
+
+export interface OneTimeChange {
+  name: string;
+  /** Local YYYY-MM-DDTHH:mm in the Calendar's Timezone. */
+  start: string;
+  end: string;
+  parent: ParentRole;
 }
 
 export interface SeasonalSchedule extends RegularSchedule {
