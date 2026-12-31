@@ -73,6 +73,13 @@ function validate(calendar: Calendar, range: ExportRange): void {
   }
 }
 
+const presetOffsets = {
+  "alternating-weeks": [0, 7],
+  "2-2-3": [0, 2, 4, 7, 9, 11],
+  "2-2-5-5": [0, 2, 4, 9],
+  "5-2-2-5": [0, 5, 7, 9],
+};
+
 function rotationPattern(calendar: Calendar) {
   const { rotation, startingParent, startDate, exchangeTimes } = calendar.regularSchedule;
   const error = (detail: string) => new Error(`Calendar "${calendar.name}": invalid Rotation, ${detail}`);
@@ -81,19 +88,19 @@ function rotationPattern(calendar: Calendar) {
   }
   if (startingParent !== "A" && startingParent !== "B") throw error("unknown starting Parent");
   const start = DateTime.fromISO(startDate, { zone: "UTC" });
-  if (rotation.type === "alternating-weeks") {
+  if (rotation.type !== "custom") {
+    if (!Object.hasOwn(presetOffsets, rotation.type)) throw error("unknown type");
     const weekday = rotation.startWeekday ?? start.weekday;
     if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw error("invalid start weekday");
     return {
       anchor: start.plus({ days: (weekday - start.weekday + 7) % 7 }),
       cycleDays: 14,
-      exchanges: [
-        { dayOffset: 0, parent: startingParent },
-        { dayOffset: 7, parent: otherParent(startingParent) },
-      ] as Exchange[],
+      exchanges: presetOffsets[rotation.type].map((dayOffset, i): Exchange => ({
+        dayOffset,
+        parent: i % 2 === 0 ? startingParent : otherParent(startingParent),
+      })),
     };
   }
-  if (rotation.type !== "custom") throw error("unknown type");
   const { cycleDays, exchanges } = rotation;
   if (!Number.isSafeInteger(cycleDays) || cycleDays < 1) throw error("invalid cycle length");
   if (!Array.isArray(exchanges) || new Set(exchanges.map(e => e.parent)).size !== 2) {
