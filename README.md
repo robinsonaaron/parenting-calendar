@@ -1,5 +1,7 @@
 # Parenting Calendar
 
+**Start with the [testing guide](TESTING.md)** to generate two complete Calendars and check specific Exchanges.
+
 A Node.js library for resolving Parenting Time. The public API is exported from
 [src/index.ts](src/index.ts). Run `npm ci` and `npm run build`, then try this in
 a file named `example.mjs` in the repository root with `node example.mjs`.
@@ -91,3 +93,78 @@ For a custom Rotation, replace the regularSchedule settings with this example.
 
 Offsets start at zero. Each Exchange names the receiving Parent. Explicit
 times take precedence over weekday settings, then the default applies.
+
+## Family files
+
+Store a Family in one JSON file. Parent and Child Names are optional. A Child
+can have a birthDate in YYYY-MM-DD format. Each Calendar references two distinct
+Parent IDs and one or more Child IDs. Multiple Calendars may cover the same Children.
+
+```js
+import { readFamily, writeFamily, duplicateCalendar } from "parenting-calendar";
+
+await writeFamily("family.json", family);
+const loaded = await readFamily("family.json");
+const draft = duplicateCalendar(loaded, "current", "Proposed order");
+draft.regularSchedule.exchangeTimes.default = "15:10";
+await writeFamily("family.json", loaded);
+```
+
+Duplication adds a deep copy with a new ID to the supplied Family and returns
+the editable copy. Writing replaces the file. File operations check IDs and
+references. Resolve a Calendar to validate its schedule and Export Range.
+
+Try [the complete Family file](examples/family.json) with either Calendar ID.
+The current Calendar alternates weeks on Fridays. The proposed Calendar
+uses alternating weekends with one weeknight. Use a fresh Family ID for your own data.
+
+```js
+import { readFamily, resolveCalendar } from "parenting-calendar";
+
+const family = await readFamily("examples/family.json");
+const { summary } = resolveCalendar(family, "proposed", {
+  startDate: "2027-01-01", endDate: "2027-12-31"
+});
+console.log(summary.parents);
+```
+
+Exchange times use 24-hour HH:mm in the Calendar's IANA Timezone. A skipped
+time moves to the first valid time after the gap. A repeated time uses its
+first occurrence. Elapsed minutes reflect real time. The Parent at the
+closing midnight of each date receives that Overnight.
+
+## Overrides
+
+Add arrays to a Calendar alongside regularSchedule. The highest applicable
+layer wins. When an override ends, the underlying Rotation has continued
+advancing. Two items in the same layer may meet at a boundary. Overlap is an
+error. See [examples/family.json](examples/family.json) for complete inputs.
+
+1. **seasonalSchedules** replace the Regular Schedule. Each has a name,
+   startDate, endDate, startingParent, rotation and exchangeTimes. By default
+   both dates are included in full. Optional startTime and endTime set exact
+   boundaries on their respective dates.
+2. **holidays** replace either schedule. Each has a name, date rule, start,
+   end and parent. Both boundaries use a signed dayOffset relative to the
+   Holiday date and an HH:mm time. Zero means the Holiday date. Use a role
+   such as `"A"` or `{"odd":"A","even":"B"}` based on the year of the
+   Holiday date, even when the window starts in December of the preceding year.
+3. **oneTimeChanges** take priority over every other layer. Each has a name,
+   start, end and parent. Use local times like `2027-01-08T20:00` without a
+   UTC offset. To delay an Exchange, assign the current Parent the time
+   between the original and new Exchange.
+
+### Holiday date rules
+
+| Type | Fields and convention |
+| --- | --- |
+| `fixed` | Numeric month and day. February 29 occurs only in leap years. |
+| `per-year`, `spring-break` | Supply `"dates": {"2027":"2027-03-15","2028":"2028-03-13"}` for every exported year. Include adjacent years if those windows reach the range. |
+| `birthday` | Supply childId for a covered Child with a birthDate. February 29 becomes February 28 in other years. |
+| `thanksgiving-day`, `thanksgiving-weekend` | Fourth Thursday of November and the Friday following it, respectively. |
+| `mothers-day`, `fathers-day`, `memorial-day`, `labor-day`, `independence-day` | US dates. |
+| `easter` | Gregorian Easter Sunday. |
+| `christmas-eve`, `christmas-day`, `new-years-eve`, `new-years-day`, `halloween` | Named calendar dates. |
+
+Only scheduled Holidays take effect. The preset determines the date. The
+start and end settings determine the duration, including for Thanksgiving Weekend.
