@@ -39,3 +39,30 @@ one, event IDs depend on Parent and Child records and may change when edited.
 Set Calendar.updatedAt to the last revision's ISO timestamp for DTSTAMP.
 Without it the export uses the interval start for deterministic snapshots.
 Import behavior depends on the calendar application.
+
+## Rotations
+
+For alternating weeks, set `rotation.startWeekday` to an ISO weekday
+(1 Monday through 7 Sunday). The first week starts on that weekday on or
+after startDate. The starting Parent also covers the days before it.
+
+For a custom Rotation, replace the regularSchedule settings with this example.
+
+```json
+{
+  "startDate": "2027-01-01",
+  "startingParent": "A",
+  "rotation": {
+    "type": "custom",
+    "cycleDays": 4,
+    "exchanges": [
+      { "dayOffset": 0, "parent": "A" },
+      { "dayOffset": 2, "parent": "B", "time": "15:10" }
+    ]
+  },
+  "exchangeTimes": { "default": "18:00", "byWeekday": { "6": "10:00" } }
+}
+```
+
+Offsets start at zero. Each Exchange names the receiving Parent. Explicit
+times take precedence over weekday settings, then the default applies.

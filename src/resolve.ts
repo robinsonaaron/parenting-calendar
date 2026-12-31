@@ -2,6 +2,8 @@ import { DateTime, IANAZone } from "luxon";
 import { toIcs } from "./ics.js";
 import type {
   Calendar,
+  Exchange,
+  Weekday,
   ExportRange,
   Family,
   LocalDate,
@@ -64,19 +66,67 @@ function validate(calendar: Calendar, range: ExportRange): void {
   }
 }
 
-/** Include the stretch owning the closing midnight for the final Overnight. */
-function regularStretches(calendar: Calendar, until: DateTime): Stretch[] {
-  const { startDate, startingParent, exchangeTimes } = calendar.regularSchedule;
+function rotationPattern(calendar: Calendar) {
+  const { rotation, startingParent, startDate, exchangeTimes } = calendar.regularSchedule;
+  const error = (detail: string) => new Error(`Calendar "${calendar.name}": invalid Rotation, ${detail}`);
+  for (const [day, time] of Object.entries(exchangeTimes.byWeekday ?? {})) {
+    if (!/^[1-7]$/.test(day) || !CLOCK_TIME.test(time)) throw error("invalid weekday or time");
+  }
+  if (startingParent !== "A" && startingParent !== "B") throw error("unknown starting Parent");
+  const start = DateTime.fromISO(startDate, { zone: "UTC" });
+  if (rotation.type === "alternating-weeks") {
+    const weekday = rotation.startWeekday ?? start.weekday;
+    if (!Number.isInteger(weekday) || weekday < 1 || weekday > 7) throw error("invalid start weekday");
+    return {
+      anchor: start.plus({ days: (weekday - start.weekday + 7) % 7 }),
+      cycleDays: 14,
+      exchanges: [
+        { dayOffset: 0, parent: startingParent },
+        { dayOffset: 7, parent: otherParent(startingParent) },
+      ] as Exchange[],
+    };
+  }
+  if (rotation.type !== "custom") throw error("unknown type");
+  const { cycleDays, exchanges } = rotation;
+  if (!Number.isSafeInteger(cycleDays) || cycleDays < 1) throw error("invalid cycle length");
+  if (!Array.isArray(exchanges) || new Set(exchanges.map(e => e.parent)).size !== 2) {
+    throw error("Exchanges must assign both Parents");
+  }
+  for (const { dayOffset, time, parent } of exchanges) {
+    if (!Number.isInteger(dayOffset) || dayOffset < 0 || dayOffset >= cycleDays ||
+        (time !== undefined && !CLOCK_TIME.test(time)) || (parent !== "A" && parent !== "B")) {
+      throw error("invalid Exchange");
+    }
+  }
+  return { anchor: start, cycleDays, exchanges };
+}
+
+function regularStretches(calendar: Calendar, range: ExportRange, until: DateTime): Stretch[] {
+  const { anchor, cycleDays, exchanges } = rotationPattern(calendar);
+  const { startingParent, exchangeTimes, startDate } = calendar.regularSchedule;
   const zone = calendar.timezone;
   const stretches: Stretch[] = [];
   let parent = startingParent;
   let start = localMidnight(startDate, zone);
-  for (let week = 1; start <= until; week++) {
-    const exchange = localInstant(addDays(startDate, 7 * week), exchangeTimes.default, zone);
-    stretches.push({ parent, start, end: exchange });
-    parent = otherParent(parent);
-    start = exchange;
+  // One preceding cycle establishes the Parent at the opening boundary.
+  const elapsed = DateTime.fromISO(range.startDate, { zone: "UTC" }).diff(anchor, "days").days;
+  const firstCycle = Math.max(0, Math.floor(elapsed / cycleDays) - 1);
+  const lastDay = DateTime.fromISO(range.endDate, { zone: "UTC" }).diff(anchor, "days").days + 1;
+  for (let day = firstCycle * cycleDays; day <= lastDay; day += cycleDays) {
+    const changes = exchanges.filter(e => day + e.dayOffset <= lastDay).map(e => {
+      const date = anchor.plus({ days: day + e.dayOffset });
+      const time = e.time ?? exchangeTimes.byWeekday?.[date.weekday as Weekday] ?? exchangeTimes.default;
+      return { at: localInstant(date.toISODate()!, time, zone), parent: e.parent };
+    }).sort((a, b) => a.at.toMillis() - b.at.toMillis());
+    for (const change of changes) {
+      if (change.at > until || change.parent === parent) continue;
+      if (change.at > start) stretches.push({ parent, start, end: change.at });
+      parent = change.parent;
+      start = change.at;
+    }
   }
+  // Include the final midnight for Overnight credit, then clip before export.
+  stretches.push({ parent, start, end: until.plus({ milliseconds: 1 }) });
   return stretches;
 }
 
@@ -139,7 +189,7 @@ export function resolveCalendar(family: Family, calendarId: string, range: Expor
   const afterLast = addDays(range.endDate, 1);
   const rangeEnd = localMidnight(afterLast, zone);
 
-  const schedule = regularStretches(calendar, rangeEnd);
+  const schedule = regularStretches(calendar, range, rangeEnd);
   const stretches = clip(schedule, rangeStart, rangeEnd);
   const overnights = countOvernights(schedule, range.startDate, afterLast, zone);
   const summary = summarize(stretches, overnights);

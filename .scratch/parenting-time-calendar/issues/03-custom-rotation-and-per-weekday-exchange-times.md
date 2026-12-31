@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 (Tracer bullet: alternating weeks to `.ics` and elapsed-time summary)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A custom **Rotation** with any cycle length and any list of **Exchanges** resolves to the expected intervals over several cycles.
-- [ ] Alternating weeks is expressed as an expansion of the custom **Rotation** shape and its behavior from ticket 01 is unchanged.
-- [ ] Alternating weeks can choose which weekday the cycle starts on and which **Parent** starts; without a choice, the cycle starts on the **Regular Schedule** start date as in ticket 01.
-- [ ] A default **Exchange** time applies unless a weekday override exists for that day.
-- [ ] A **Regular Schedule** start date in the past places the cycle correctly for an **Export Range** that starts later.
-- [ ] Invalid custom **Rotations** (no **Exchanges**, a day offset outside the cycle, or **Exchanges** that never hand the **Children** to the other **Parent**) are rejected with an error naming the **Calendar**.
-- [ ] Tested through the public entry point.
+- [x] A custom **Rotation** with any cycle length and any list of **Exchanges** resolves to the expected intervals over several cycles.
+- [x] Alternating weeks is expressed as an expansion of the custom **Rotation** shape and its behavior from ticket 01 is unchanged.
+- [x] Alternating weeks can choose which weekday the cycle starts on and which **Parent** starts; without a choice, the cycle starts on the **Regular Schedule** start date as in ticket 01.
+- [x] A default **Exchange** time applies unless a weekday override exists for that day.
+- [x] A **Regular Schedule** start date in the past places the cycle correctly for an **Export Range** that starts later.
+- [x] Invalid custom **Rotations** (no **Exchanges**, a day offset outside the cycle, or **Exchanges** that never hand the **Children** to the other **Parent**) are rejected with an error naming the **Calendar**.
+- [x] Tested through the public entry point.

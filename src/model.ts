@@ -48,10 +48,22 @@ export interface RegularSchedule {
   exchangeTimes: ExchangeTimes;
 }
 
-export type Rotation = { type: "alternating-weeks" };
+/** ISO weekday, Monday = 1 through Sunday = 7. */
+export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export interface Exchange {
+  dayOffset: number;
+  parent: ParentRole;
+  time?: LocalTime;
+}
+
+export type Rotation =
+  | { type: "alternating-weeks"; startWeekday?: Weekday }
+  | { type: "custom"; cycleDays: number; exchanges: Exchange[] };
 
 export interface ExchangeTimes {
   default: LocalTime;
+  byWeekday?: Partial<Record<Weekday, LocalTime>>;
 }
 
 /** Inclusive local dates in the Calendar's Timezone. */
