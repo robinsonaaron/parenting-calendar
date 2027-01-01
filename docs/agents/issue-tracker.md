@@ -4,6 +4,14 @@ Use [GitHub Issues](https://github.com/robinsonaaron/parenting-calendar/issues) 
 
 Keep feature specs at `.scratch/<feature-slug>/spec.md` in Git. Link each implementation issue to its spec. Keep research, the glossary and ADRs in Git.
 
+## Project board
+
+Add new issues to the private [Parenting Calendar board](https://github.com/users/robinsonaaron/projects/2/views/2) owned by `robinsonaaron`. Use the issue's GitHub number and keep its triage label current. The board's Status field tracks progress.
+
+- Use **Needs info** for unanswered questions and **Ready for agent** for fully specified, unblocked agent tasks.
+- Move claimed work to **In progress**, then **In review** when a PR is ready. Verify **Done** after completion.
+- Keep untriaged and human-only work identifiable by its triage label. If project access is unavailable, report any missing board updates. Keep tracking work in GitHub Issues.
+
 ## Legacy tickets
 
 [Original files](https://github.com/robinsonaaron/parenting-calendar/tree/22ed4ecf62606184c06ff8899357d45e723ae1dc/.scratch/parenting-time-calendar/issues) are preserved in Git history. Legacy tickets 01–17 correspond in order to GitHub issues #16–#32. For example, the visual editor is [#28](https://github.com/robinsonaaron/parenting-calendar/issues/28), formerly ticket 13. Use GitHub numbers in PRs and new references.
