@@ -42,6 +42,38 @@ Set Calendar.updatedAt to the last revision's ISO timestamp for DTSTAMP.
 Without it the export uses the interval start for deterministic snapshots.
 Import behavior depends on the calendar application.
 
+## Revising a Regular Schedule
+
+Use `reviseRegularSchedule` for an agreed recurring change. For example, to
+move the default Exchange time to 5 p.m. from February 10 onward in the
+Calendar above, save the returned Calendar back into the Family.
+
+```js
+import { reviseRegularSchedule } from "parenting-calendar";
+
+family.calendars[0] = reviseRegularSchedule(family.calendars[0], "2027-02-10", draft => {
+  draft.exchangeTimes.default = "17:00";
+});
+```
+
+The function copies the Calendar. An edit on an existing effective date
+updates that revision in the copy. Otherwise it inserts a revision that
+lasts until the next scheduled revision, or indefinitely if there is none.
+Earlier and later revisions keep their own settings.
+
+A Calendar stores either one `regularSchedule` or a nonempty
+`regularSchedules` array. Each revision contains a unique `effectiveDate`,
+a `rotationAnchor`, a `startingParent`, a `rotation` and `exchangeTimes`.
+The first edit converts the original `startDate` to both dates. Existing
+files need no migration. When reading a Calendar in TypeScript, check
+which schedule field is present before accessing it.
+
+The revision takes effect at local midnight. Its Rotation counts from
+`rotationAnchor`, including any weekday alignment and prior Exchanges.
+This keeps a weekend in progress intact when changing a weeknight pickup.
+To restart the Rotation, set `draft.rotationAnchor` to the effective date.
+The Export Range must begin on or after the earliest effective date.
+
 ## Rotations
 
 For alternating weeks, set `rotation.startWeekday` to an ISO weekday
@@ -106,13 +138,19 @@ import { readFamily, writeFamily, duplicateCalendar } from "parenting-calendar";
 await writeFamily("family.json", family);
 const loaded = await readFamily("family.json");
 const draft = duplicateCalendar(loaded, "current", "Proposed order");
-draft.regularSchedule.exchangeTimes.default = "15:10";
+// Change the default for every Regular Schedule in the draft.
+for (const schedule of draft.regularSchedules ?? [draft.regularSchedule]) {
+  schedule.exchangeTimes.default = "15:10";
+}
 await writeFamily("family.json", loaded);
 ```
 
 Duplication adds a deep copy with a new ID to the supplied Family and returns
-the editable copy. Writing replaces the file. File operations check IDs and
-references. Resolve a Calendar to validate its schedule and Export Range.
+the editable copy. Writing replaces the file. Reading and writing check IDs,
+references and all entries in `regularSchedules`. A legacy `regularSchedule`
+is validated when you resolve its Calendar, so an unfinished legacy draft
+can share a file with a usable Calendar. Resolve a Calendar to check its
+overrides and Export Range.
 
 Try [the complete Family file](examples/family.json) with either Calendar ID.
 The current Calendar alternates weeks on Fridays. The proposed Calendar

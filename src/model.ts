@@ -25,7 +25,17 @@ export interface Family {
   calendars: Calendar[];
 }
 
-export interface Calendar {
+export type Calendar = CalendarWithRevisions | (CalendarDetails & {
+  regularSchedule: RegularSchedule;
+  regularSchedules?: never;
+});
+
+export interface CalendarWithRevisions extends CalendarDetails {
+  regularSchedules: RegularScheduleRevision[];
+  regularSchedule?: never;
+}
+
+interface CalendarDetails {
   /** ISO instant of the last revision, used for the iCalendar DTSTAMP. */
   updatedAt?: string;
   id: string;
@@ -38,7 +48,6 @@ export interface Calendar {
   children: string[];
   /** IANA timezone, e.g. `America/Chicago`. */
   timezone: string;
-  regularSchedule: RegularSchedule;
   seasonalSchedules?: SeasonalSchedule[];
   holidays?: Holiday[];
   oneTimeChanges?: OneTimeChange[];
@@ -65,6 +74,13 @@ export interface RegularSchedule {
   startDate: LocalDate;
   startingParent: ParentRole;
   exchangeTimes: ExchangeTimes;
+}
+
+/** A complete Regular Schedule, active until the next revision's local midnight. */
+export interface RegularScheduleRevision extends Omit<RegularSchedule, "startDate"> {
+  effectiveDate: LocalDate;
+  /** Origin for the Rotation, including weekday alignment, independent of effectiveDate. */
+  rotationAnchor: LocalDate;
 }
 
 /** ISO weekday, Monday = 1 through Sunday = 7. */

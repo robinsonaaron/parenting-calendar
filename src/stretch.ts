@@ -1,17 +1,23 @@
 import type { DateTime } from "luxon";
 import type { ParentRole } from "./model.js";
 
-/** A continuous stretch with one Parent: includes `start`, excludes `end`. */
-export interface Stretch {
-  parent: ParentRole;
+/** Includes `start`, excludes `end`. Empty when start >= end. */
+export interface Bounds {
   start: DateTime;
   end: DateTime;
 }
 
-export interface Window {
+export function intersection(a: Bounds, b: Bounds): Bounds {
+  return { start: a.start > b.start ? a.start : b.start, end: a.end < b.end ? a.end : b.end };
+}
+
+/** A continuous stretch with one Parent. */
+export interface Stretch extends Bounds {
+  parent: ParentRole;
+}
+
+export interface Window extends Bounds {
   label: string;
-  start: DateTime;
-  end: DateTime;
   stretches: Stretch[];
 }
 
@@ -19,13 +25,9 @@ export function singleParentWindow(label: string, stretch: Stretch): Window {
   return { label, start: stretch.start, end: stretch.end, stretches: [stretch] };
 }
 
-export function clip(stretches: Stretch[], from: DateTime, to: DateTime): Stretch[] {
+export function clip(stretches: Stretch[], bounds: Bounds): Stretch[] {
   return stretches
-    .map((s) => ({
-      parent: s.parent,
-      start: s.start < from ? from : s.start,
-      end: s.end > to ? to : s.end,
-    }))
+    .map(s => ({ parent: s.parent, ...intersection(s, bounds) }))
     .filter((s) => s.start < s.end);
 }
 
@@ -41,12 +43,11 @@ export function overlay(base: Stretch[], windows: Window[]): Stretch[] {
     }
     previous = window;
     if (window.end <= cursor || window.start >= limit) continue;
-    result.push(...clip(base, cursor, window.start));
-    result.push(...clip(window.stretches, window.start < cursor ? cursor : window.start,
-      window.end > limit ? limit : window.end));
+    result.push(...clip(base, { start: cursor, end: window.start }));
+    result.push(...clip(window.stretches, intersection(window, { start: cursor, end: limit })));
     cursor = window.end;
   }
-  result.push(...clip(base, cursor, limit));
+  result.push(...clip(base, { start: cursor, end: limit }));
   const merged: Stretch[] = [];
   for (const stretch of result) {
     const last = merged.at(-1);

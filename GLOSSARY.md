@@ -39,7 +39,7 @@ The repeating pattern of **Exchanges** in a **Regular Schedule** or **Seasonal S
 _Avoid_: cycle, template, visitation schedule
 
 **Regular Schedule**:
-The dated baseline assignment of **Parenting Time**: a **Rotation**, a start date, a starting **Parent**, and **Exchange** times. The start date is the first date of the **Regular Schedule** and may be in the past. At the start of that local date, the starting **Parent** has the **Children** until the first **Exchange**. A **Seasonal Schedule**, **Holiday**, or **One-Time Change** may replace it. The **Rotation** keeps advancing under those overrides.
+The baseline assignment of **Parenting Time**. Each revision provides a complete **Rotation**, starting **Parent**, **Exchange** times, effective date and **Rotation** anchor. The revision applies from local midnight on its effective date until the next revision takes effect. The anchor determines where the **Rotation** begins. The starting **Parent** has the **Children** until the first **Exchange**. A later revision can retain the anchor so its earlier **Exchanges** determine who has the **Children** when it takes effect. A **Seasonal Schedule**, **Holiday**, or **One-Time Change** may replace it. The **Rotation** keeps advancing under those overrides.
 _Avoid_: visitation schedule, residential schedule, base calendar
 
 **Seasonal Schedule**:
@@ -65,4 +65,4 @@ The single IANA timezone of the schedule. **Exchange** times, **Overnight** boun
 _Avoid_: local time, parent timezone
 
 **Export Range**:
-An inclusive start date and end date in the schedule **Timezone**, from local midnight on the start date to local midnight at the end of the end date. The range may not begin before the **Regular Schedule** start date. Totals and **Overnights** are computed only for this interval; the **Overnight** of each date from the start date through the end date is counted. The summary reports, once for all **Children**, each **Parent**'s elapsed time, elapsed-time percentage, **Overnight** count, **Overnight** percentage, and the resolved **Parenting Time** intervals. Intervals that stick out of the range are clipped. “After school” and “start of school” are stored as clock times.
+An inclusive start date and end date in the schedule **Timezone**, from local midnight on the start date to local midnight at the end of the end date. The range may not begin before the first **Regular Schedule** effective date. Totals and **Overnights** are computed only for this interval; the **Overnight** of each date from the start date through the end date is counted. The summary reports, once for all **Children**, each **Parent**'s elapsed time, elapsed-time percentage, **Overnight** count, **Overnight** percentage, and the resolved **Parenting Time** intervals. Intervals that stick out of the range are clipped. “After school” and “start of school” are stored as clock times.

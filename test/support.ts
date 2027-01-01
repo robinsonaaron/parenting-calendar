@@ -1,7 +1,13 @@
-import type { Family } from "../src/index.js";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readFamily, writeFamily } from "../src/index.js";
+import type { Calendar, Family, RegularSchedule } from "../src/index.js";
+
+type LegacyCalendar = Calendar & { regularSchedule: RegularSchedule };
 
 /** Two Parents (only Parent A named), two named Children, one alternating-weeks Calendar. */
-export function aFamily(): Family {
+export function aFamily(): Omit<Family, "calendars"> & { calendars: LegacyCalendar[] } {
   return {
     parents: [{ id: "p1", name: "Alex" }, { id: "p2" }],
     children: [
@@ -56,4 +62,20 @@ export function icsEvents(ics: string): IcsEvent[] {
     }
   }
   return events;
+}
+
+export async function withFamilyFile<T>(use: (path: string) => Promise<T>): Promise<T> {
+  const folder = await mkdtemp(join(tmpdir(), "family-"));
+  try {
+    return await use(join(folder, "family.json"));
+  } finally {
+    await rm(folder, { recursive: true });
+  }
+}
+
+export function roundTripFamily(family: Family): Promise<Family> {
+  return withFamilyFile(async path => {
+    await writeFamily(path, family);
+    return readFamily(path);
+  });
 }
