@@ -4,6 +4,7 @@ import { isParentRole, otherParent } from "./parent.js";
 import type {
   Exchange,
   ExchangeTimes,
+  LocalDate,
   RegularSchedule,
   Rotation,
   Weekday,
@@ -65,8 +66,8 @@ function weekendExchanges(
   });
 }
 
-export function rotationPattern(schedule: RegularSchedule, label: string) {
-  const { rotation, startingParent, startDate, exchangeTimes } = schedule;
+export function rotationPattern(schedule: Omit<RegularSchedule, "startDate">, startDate: LocalDate, label: string) {
+  const { rotation, startingParent, exchangeTimes } = schedule;
   const error = (detail: string) => new Error(`${label}: invalid Rotation, ${detail}`);
   for (const [day, time] of Object.entries(exchangeTimes.byWeekday ?? {})) {
     if (!/^[1-7]$/.test(day) || !CLOCK_TIME.test(time)) throw error("invalid weekday or time");
@@ -97,10 +98,12 @@ export function rotationPattern(schedule: RegularSchedule, label: string) {
   }
   const { cycleDays, exchanges } = rotation;
   if (!Number.isSafeInteger(cycleDays) || cycleDays < 1) throw error("invalid cycle length");
-  if (!Array.isArray(exchanges) || new Set(exchanges.map(e => e.parent)).size !== 2) {
+  if (!Array.isArray(exchanges) || new Set(exchanges.map(e => e?.parent)).size !== 2) {
     throw error("Exchanges must assign both Parents");
   }
-  for (const { dayOffset, time, parent } of exchanges) {
+  for (const exchange of exchanges) {
+    if (!exchange) throw error("missing Exchange");
+    const { dayOffset, time, parent } = exchange;
     if (!Number.isInteger(dayOffset) || dayOffset < 0 || dayOffset >= cycleDays ||
         (time !== undefined && !CLOCK_TIME.test(time)) || !isParentRole(parent)) {
       throw error("invalid Exchange");

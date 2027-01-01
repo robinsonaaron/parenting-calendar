@@ -1,3 +1,4 @@
+import { regularRevisions } from "./revisions.js";
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import type { Calendar, Family } from "./model.js";
@@ -45,7 +46,11 @@ function checkFamily(family: Family): void {
       ids.add(item.id);
     }
   }
-  for (const calendar of family.calendars) checkReferences(family, calendar);
+  for (const calendar of family.calendars) {
+    checkReferences(family, calendar);
+    // Legacy drafts can remain incomplete until the selected Calendar is resolved.
+    if (calendar.regularSchedules !== undefined) regularRevisions(calendar);
+  }
 }
 
 export async function readFamily(path: string): Promise<Family> {
