@@ -67,7 +67,7 @@ Reference: [README](../README.md), [model](../src/model.ts), [resolver](../src/r
 
 | Already exists in the engine | Competitive implication |
 | --- | --- |
-| Dated Regular Schedule revisions, added January 1, 2027 in [issue 12](../.scratch/parenting-time-calendar/issues/12-regular-schedule-revisions.md) | A future Exchange time can change while preserving past Parenting Time and the existing Rotation. Custody X Change also supports multiple regular schedules over time. |
+| Dated Regular Schedule revisions, added January 1, 2027 in [issue #27](https://github.com/robinsonaaron/parenting-calendar/issues/27) | A future Exchange time can change while preserving past Parenting Time and the existing Rotation. Custody X Change also supports multiple regular schedules over time. |
 | Alternating weeks, 2-2-3, 2-2-5-5, 5-2-2-5, alternating weekends with/without a weeknight; arbitrary repeat-cycle exchanges | Needed for parity; flexibility is useful where a competitor limits customization to one parent per day. |
 | IANA time zone, per-weekday and explicit exchange times, precise partial-day intervals, DST policies | More expressive than an overnight-only model. Not unique versus Custody X Change. |
 | Regular rotation overlaid by dated seasons, recurring holidays and one-time changes; fixed/moving dates, birthdays, odd/even allocations | A solid base for complex agreements; competitors already implement variants of these capabilities. |
