@@ -22,7 +22,8 @@ Both studies use fictional data and reset on refresh. Keep their source on the p
 
 ## Calendar surface
 
-- Open in Month view. Fill each day with flat, muted Parent colors proportional to local clock time, midnight to midnight from left to right. Show exact Exchange times. A 9 am pickup and 5 pm return produce three visible segments. Week view uses a vertical time scale for finer adjustments.
+- Open in Month view. Fill each day with flat Parent colors proportional to local clock time, midnight to midnight from left to right. Show exact Exchange times. A 9 am pickup and 5 pm return produce three visible segments. Week view uses a vertical time scale for finer adjustments.
+- Offer a fixed palette in Calendar settings. Use distinct colors for each Parent. Check that dates, Exchange times and initials remain readable on every allowed fill in Month, Week and the rotation preview, including labels that cross an Exchange divider.
 - Keep previous and next controls to the left of the month or week heading. Support year jumps. Leave dates unselected on navigation. Show Holiday names, keep routine labels off the grid and offer optional initials and Overnight counts, initially off.
 - Clicking a date inspects it. Open a collapsible details panel showing assignments, times, reasons and any underlying schedule replaced. Closing it clears the selection. Keep the small pattern preview read-only so there is one place to manipulate dates.
 - Reveal Exchange dividers on hover, focus and drag. Update both adjacent fills and the displayed time live. Snap dragging to 15 minutes, allow precise minute entry by clicking and support movement into an adjacent day. Cancel restores the prior state. Support Undo and Redo.
