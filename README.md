@@ -2,6 +2,8 @@
 
 **Start with the [testing guide](TESTING.md)** to generate two complete Calendars and check specific Exchanges.
 
+For editor work, see the [Calendar design decisions, prototype references and open questions](docs/calendar-editor-design.md).
+
 A Node.js library for resolving Parenting Time. The public API is exported from
 [src/index.ts](src/index.ts). Run `npm ci` and `npm run build`, then try this in
 a file named `example.mjs` in the repository root with `node example.mjs`.
