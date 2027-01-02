@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+  <title>Parenting Calendar</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+  <header>
+    <h1>Family calendar</h1>
+    <span class="status">Unsaved · Only on this device</span>
+    <button id="settings">Calendar settings</button>
+    <button id="reset">Start over</button>
+  </header>
+  <main>
+    <aside>
+      <h2>Schedule</h2>
+      <nav aria-label="Schedule">
+        <button aria-current="page">Regular Rotation</button>
+        <button disabled>Seasonal Rotations</button>
+        <button disabled>Holidays</button>
+        <button disabled>One-Time Changes</button>
+      </nav>
+      <h3>Regular Rotation</h3>
+      <p>No pattern selected</p>
+      <div id="family"></div>
+    </aside>
+    <section>
+      <div class="row"><h2 id="period"></h2><span class="status">Unassigned</span></div>
+      <table aria-labelledby="period">
+        <thead><tr><th>Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+  <dialog aria-labelledby="title">
+    <form autocomplete="off" spellcheck="false">
+      <small>Private trial</small>
+      <h2 id="title">Set up your family</h2>
+      <p>Names are optional for parents and children. Leaving this page clears your work.</p>
+      <div class="pair">
+        <label>Calendar name<input id="name" autofocus></label>
+        <label>Calendar start<input id="start" type="date"></label>
+      </div>
+      <div class="timezone">
+        <label for="zone">Timezone</label>
+        <input id="zone">
+      </div>
+      <div class="pair">
+        <label>Parent A<input id="parentAName" placeholder="Parent A"></label>
+        <label>Parent B<input id="parentBName" placeholder="Parent B"></label>
+      </div>
+      <fieldset>
+        <legend>Children</legend>
+        <p>All children here follow the same schedule.</p>
+        <div id="children"></div>
+        <button type="button" id="add">Add child</button>
+      </fieldset>
+      <p role="alert"></p>
+      <footer><button type="button" id="cancel">Cancel</button><button class="primary">Continue</button></footer>
+    </form>
+  </dialog>
+  <dialog id="discard" aria-labelledby="discard-title">
+    <h2 id="discard-title">Start over?</h2>
+    <p>This permanently clears your unsaved family details and calendar.</p>
+    <form method="dialog">
+      <footer>
+        <button value="keep" autofocus>Keep editing</button>
+        <button value="discard" class="danger">Discard calendar</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -58,3 +58,17 @@ pickup's end to `2027-01-08T21:00`. Run `npm run example` again. Alex gains
 60 minutes, Jordan loses 60 minutes, and neither Overnight count changes.
 The proposed Calendar should be identical. Restore the example before
 rerunning tests. Keep real Family data and exports out of version control.
+
+## Try the private browser editor
+
+After `npm ci`, run `npm run editor` and open [the local editor](http://127.0.0.1:4173).
+The command builds the editor and serves it on this computer. Stop it with Ctrl+C
+before running browser tests. Use fictional details. The trial ends on reload
+and opens an unassigned Month after setup.
+
+Run the same Chromium tests as CI with port 4173 free.
+
+```sh
+npx playwright install chromium --only-shell
+npm run test:browser
+```
