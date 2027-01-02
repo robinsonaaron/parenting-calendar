@@ -1,5 +1,5 @@
-import { isLocalDate } from "../src/time.js";
-import { DateTime, IANAZone } from "luxon";
+import { isLocalDate, isValidTimezone } from "../src/time.js";
+import { DateTime } from "luxon";
 import type { Calendar, Child, Parent } from "../src/model.js";
 
 interface Trial {
@@ -16,8 +16,8 @@ const form = document.querySelector("form")!;
 const calendarName = document.querySelector<HTMLInputElement>("#name")!;
 const start = document.querySelector<HTMLInputElement>("#start")!;
 const zone = document.querySelector<HTMLInputElement>("#zone")!;
-const first = document.querySelector<HTMLInputElement>("#first")!;
-const second = document.querySelector<HTMLInputElement>("#second")!;
+const parentAName = document.querySelector<HTMLInputElement>("#parentAName")!;
+const parentBName = document.querySelector<HTMLInputElement>("#parentBName")!;
 const children = document.querySelector("#children")!;
 
 function showMonth(date: string) {
@@ -69,8 +69,6 @@ function addChild(child: Child = { id: crypto.randomUUID() }) {
   return input;
 }
 
-document.querySelector("#add")!.addEventListener("click", () => addChild().focus());
-
 function showTrial(trial: Trial) {
   document.querySelector("h1")!.textContent = trial.calendar.name;
   showMonth(trial.calendar.start);
@@ -98,12 +96,12 @@ form.onsubmit = event => {
   if (!calendarName.value.trim()) return invalid(calendarName, "Enter a Calendar name.");
   if (!isLocalDate(start.value)) return invalid(start, "Enter a valid Calendar start date.");
   const timezone = zone.value.trim();
-  if (/^[+-]/.test(timezone) || !IANAZone.isValidZone(timezone)) {
+  if (!isValidTimezone(timezone)) {
     return invalid(zone, "Enter an IANA Timezone such as America/Chicago.");
   }
   const parents: Trial["parents"] = [
-    { id: trial?.parents[0].id ?? crypto.randomUUID(), name: first.value.trim() },
-    { id: trial?.parents[1].id ?? crypto.randomUUID(), name: second.value.trim() },
+    { id: trial?.parents[0].id ?? crypto.randomUUID(), name: parentAName.value.trim() },
+    { id: trial?.parents[1].id ?? crypto.randomUUID(), name: parentBName.value.trim() },
   ];
   const included = Array.from(children.querySelectorAll("input"), input => ({
     id: input.id, name: input.value.trim(),
@@ -131,8 +129,8 @@ function openSettings() {
   calendarName.value = trial?.calendar.name ?? "Family calendar";
   start.value = trial?.calendar.start ?? DateTime.now().toISODate()!;
   zone.value = trial?.calendar.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
-  first.value = trial?.parents[0].name ?? "";
-  second.value = trial?.parents[1].name ?? "";
+  parentAName.value = trial?.parents[0].name ?? "";
+  parentBName.value = trial?.parents[1].name ?? "";
   children.replaceChildren();
   if (trial) trial.children.forEach(addChild);
   else addChild();
@@ -147,7 +145,10 @@ dialog.oncancel = event => {
 
 let edited = false;
 form.oninput = () => { edited = true; };
-document.querySelector("#add")!.addEventListener("click", () => { edited = true; });
+document.querySelector("#add")!.addEventListener("click", () => {
+  edited = true;
+  addChild().focus();
+});
 window.addEventListener("beforeunload", event => {
   if (trial || edited) {
     event.preventDefault();

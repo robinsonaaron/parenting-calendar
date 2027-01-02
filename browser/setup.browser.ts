@@ -56,9 +56,13 @@ test("settings validate before applying and cancel restores the last Family", as
   await expect(field("Child 1")).toHaveValue("Sam");
   await expect(field("Child 2")).toHaveValue("Casey");
   await field("Parent A").fill("Alex");
-  await button("Remove child 2").click();
   await button("Apply").click();
   await expect(page.getByText("Alex", { exact: true })).toBeVisible();
+  await button("Calendar settings").click();
+  await expect(field("Child 1")).toHaveValue("Sam");
+  await expect(field("Child 2")).toHaveValue("Casey");
+  await button("Remove child 2").click();
+  await button("Apply").click();
   await expect(page.getByText("1 child", { exact: true })).toBeVisible();
   await button("Calendar settings").click();
   await field("Calendar name").fill("Discard this");

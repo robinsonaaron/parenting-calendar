@@ -1,8 +1,8 @@
-import { CLOCK_TIME, addDays, isLocalDate, localInstant, localMidnight } from "./time.js";
+import { CLOCK_TIME, addDays, isLocalDate, isValidTimezone, localInstant, localMidnight } from "./time.js";
 import { holidayWindows } from "./holidays.js";
 import { regularRevisions } from "./revisions.js";
 import { calendarById } from "./family.js";
-import { DateTime, IANAZone } from "luxon";
+import { DateTime } from "luxon";
 import { toIcs } from "./ics.js";
 import { isParentRole } from "./parent.js";
 import { exchangeTime, rotationPattern } from "./rotation.js";
@@ -27,7 +27,7 @@ function validate(calendar: Calendar, range: ExportRange, scheduleStart: string)
   } else if (range.startDate < scheduleStart) {
     problems.push(`Export Range starts before the Regular Schedule on ${scheduleStart}`);
   }
-  if (/^[+-]/.test(calendar.timezone) || !IANAZone.isValidZone(calendar.timezone)) {
+  if (!isValidTimezone(calendar.timezone)) {
     problems.push(`Timezone "${calendar.timezone}" is not an IANA timezone`);
   }
   if (problems.length > 0) {

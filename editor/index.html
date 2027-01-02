@@ -37,18 +37,18 @@
     </section>
   </main>
   <dialog aria-labelledby="title">
-    <form autocomplete="off">
+    <form autocomplete="off" spellcheck="false">
       <small>Private trial</small>
       <h2 id="title">Set up your family</h2>
       <p>Names are optional for parents and children. Leaving this page clears your work.</p>
       <label>Calendar name<input id="name" autofocus></label>
       <div class="pair">
         <label>Calendar start<input id="start" type="date"></label>
-        <label>Timezone<input id="zone" spellcheck="false"></label>
+        <label>Timezone<input id="zone"></label>
       </div>
       <div class="pair">
-        <label>Parent A<input id="first" placeholder="Parent A"></label>
-        <label>Parent B<input id="second" placeholder="Parent B"></label>
+        <label>Parent A<input id="parentAName" placeholder="Parent A"></label>
+        <label>Parent B<input id="parentBName" placeholder="Parent B"></label>
       </div>
       <fieldset>
         <legend>Children</legend>
