@@ -1,17 +1,18 @@
 # Calendar creation and editing decisions
 
-Use **A · Unified editor** for the workflow and **B · Split days** for the calendar surface. The letters belong to separate studies. Choosing A for setup preserved the earlier choice of B for editing.
+**Accepted starting point for family setup and Regular Rotation.** The combined prototype at `06283d7` brings together **A · Unified editor** for the workflow and **B · Split days** for the calendar surface. Use the combined walkthrough below as the reference for the first implementation specification.
 
-This record connects [#28, visual Calendar editor](https://github.com/robinsonaaron/parenting-calendar/issues/28) and [#29, Calendar creation](https://github.com/robinsonaaron/parenting-calendar/issues/29). It records design intent. The combined experience still needs a walkthrough before the implementation specification.
+This record connects [#28, visual Calendar editor](https://github.com/robinsonaaron/parenting-calendar/issues/28) and [#29, Calendar creation](https://github.com/robinsonaaron/parenting-calendar/issues/29). The walkthrough covered family setup and Regular Rotation only. Other tabs remain visible but disabled in the combined study.
 
 ## Where to find the prototypes
 
 | Study | Branch and reviewed commit | What to inspect |
 | --- | --- | --- |
+| **Combined baseline** | `prototype/combined-calendar` at `06283d7` (local at time of review) | Run `npm run prototype:creation` on this branch and open [the combined demo](http://127.0.0.1:4182/). See `examples/calendar-creation/README.md` for the walkthrough. |
 | Original editor | [`prototype/calendar-editor` at `d583a1c`](https://github.com/robinsonaaron/parenting-calendar/blob/d583a1cbea12101e278b767c370df034e58b2cbf/examples/calendar-editor/README.md) | Select **B · Split days**. Try both dividers on January 15, 2027, switch to Week view, then inspect a selected day. |
 | Creation and Regular Rotation | `prototype/calendar-creation` at `e679637` (local at time of review) | See `examples/calendar-creation/README.md` on that branch. Run `npm run prototype:creation` and open [A](http://127.0.0.1:4179/?variant=A). Start from the family dialog and try a custom two-week Rotation. |
 
-Both studies use fictional data and reset on refresh. Keep their source on the prototype branches. The local creation snapshot is available with `git show e679637:examples/calendar-creation/README.md` in a clone containing that commit. A fresh GitHub clone may lack it.
+All three studies use fictional data and reset on refresh. Keep the code on the prototype branches. A fresh GitHub clone may lack the local snapshots. In a clone containing them, use `git show 06283d7:examples/calendar-creation/README.md` to read the combined walkthrough without switching branches.
 
 ## New Calendar workflow
 
@@ -23,11 +24,25 @@ Both studies use fictional data and reset on refresh. Keep their source on the p
 ## Calendar surface
 
 - Open in Month view. Fill each day with flat Parent colors proportional to local clock time, midnight to midnight from left to right. Show exact Exchange times. A 9 am pickup and 5 pm return produce three visible segments. Week view uses a vertical time scale for finer adjustments.
-- Offer a fixed palette in Calendar settings. Use distinct colors for each Parent. Check that dates, Exchange times and initials remain readable on every allowed fill in Month, Week and the rotation preview, including labels that cross an Exchange divider.
+- Offer a fixed palette in Calendar settings. Use distinct colors for each Parent. Selecting the other Parent’s color swaps the pair. The prototype offers Mint, Sky, Iris, Coral, Gold and Lime. Check that dates, Exchange times and initials remain readable on every allowed fill in Month, Week and the rotation preview, including labels that cross an Exchange divider.
 - Keep previous and next controls to the left of the month or week heading. Support year jumps. Leave dates unselected on navigation. Show Holiday names, keep routine labels off the grid and offer optional initials and Overnight counts, initially off.
-- Clicking a date inspects it. Open a collapsible details panel showing assignments, times, reasons and any underlying schedule replaced. Closing it clears the selection. Keep the small pattern preview read-only so there is one place to manipulate dates.
+- Clicking a date temporarily replaces the rotation controls with its assignments, times and reasons in the same sidebar. Closing details restores the controls and clears the selection. **Hide rotation** gives the Calendar the full width.
 - Reveal Exchange dividers on hover, focus and drag. Update both adjacent fills and the displayed time live. Snap dragging to 15 minutes, allow precise minute entry by clicking and support movement into an adjacent day. Cancel restores the prior state. Support Undo and Redo.
-- In **Regular Rotation**, dragging across dates assigns repeating time, including across rows and months. Offer a form for the same operation. Let the owner refine the Parent and times, see the next occurrence and confirm the scope. A single-date exception requires entering **One-Time Changes** deliberately.
+- In **Regular Rotation**, dragging across dates assigns repeating time, including across rows and months. For precise entry, select a date and choose **Edit repeating pattern**. In Week view, drag vertically to select part of a day. Let the owner refine the Parent and times, see the next occurrence and confirm the scope. A single-date exception requires entering **One-Time Changes** deliberately.
+
+## Combined walkthrough decisions
+
+**Keep the sidebar focused.** Put the read-only preview directly below the pattern name, above the editable fields. Match the main Calendar’s Sunday–Saturday columns. Leave cells outside the cycle blank. A 14-day cycle starting Friday, January 1, 2027 ends Thursday, January 14. It occupies three rows with five leading blanks and two trailing blanks.
+
+Keep actions where they are used. Omit the separate **Assign repeating time** and **Restore pattern** buttons. Keep **Add recurring parenting time** for a visit with its own frequency. Keep simulation controls under **Prototype tools**.
+
+**Follow the Exchange’s own recurrence.** Clicking or dragging a divider edits the rule that produced that Exchange. Use the same rule for the live preview, confirmation and applied edit. Show the current time, proposed weekday and time, how often it repeats, the next actual occurrence and the effective scope. Update the summary as the owner adjusts the fields. Cancel leaves the schedule unchanged.
+
+| Walkthrough | Expected outcome |
+| --- | --- |
+| In **Weekends + weeknight**, move the Wednesday, January 6 return from 8 pm to Thursday at 7 am. | Confirm **Every week · Wednesday 4 pm → Thursday 7 am**. Show January 13–14 as the next visit. Returns change on January 7, 14, 21 and 28. The alternating weekends stay in place. |
+| Move the Friday, January 15 pickup to 7 pm on an alternating weekend. | Confirm **Every other week** and show January 29 as the next pickup. The weekly visit stays in place. |
+| Move an Exchange in a nine-day custom pattern or a separate visit every three weeks. | The pattern Exchange repeats every nine days. The separate visit keeps its three-week frequency. |
 
 ## Regular Rotation decisions (Q46–Q62)
 
@@ -40,7 +55,7 @@ Both studies use fictional data and reset on refresh. Keep their source on the p
 | January 4 | Alex has the Children from midnight until January 11 at 5 pm. |
 | January 1 | Extend the pattern backward. Jordan has the Children until January 4 at 5 pm, then Alex takes over. |
 
-**Customize safely.** Default custom cycles to two weeks. Allow other lengths in days or weeks. Initially assign the whole cycle to the selected Parent. Support multiple Exchanges per day. When expanding a cycle, repeat the existing pattern and allow independent edits to each copy. Warn before shortening would lose differences. Keep the preset name with a **Customized** label. Explain losses and require confirmation before replacing customized work or restoring a preset. Allow Undo.
+**Customize safely.** Default custom cycles to two weeks. Allow other lengths in days or weeks. Initially assign the whole cycle to the selected Parent. Support multiple Exchanges per day. When expanding a cycle, repeat the existing pattern and allow independent edits to each copy. Warn before shortening would lose differences. Keep the preset name with a **Customized** label. Explain losses and require confirmation before switching away from a customized pattern. Allow Undo.
 
 **Add recurring periods.** A named Wednesday dinner can supplement any Rotation on its own weekly frequency. Allow editing and removal. Merge time already assigned to that Parent without redundant Exchanges or double counting. If recurring entries assign different Parents simultaneously, show affected dates and require the owner to edit or remove a conflicting entry.
 
@@ -48,12 +63,10 @@ Both studies use fictional data and reset on refresh. Keep their source on the p
 
 ## Still open
 
-**Next walkthrough.** Combine A's sidebar and scope cues with B's Month and Week views, sliders and selection panel. Check whether the sidebar leaves enough space for several Exchanges in one day, where details should appear, and whether a parent can predict what repeats before applying an edit. A alone does not validate the combined layout.
-
 **Regular Rotation questions**
 
-- Which presets should ship? For monthly weekends crossing months, which day determines the month? A currently counts Fridays.
-- How should manual pattern edits interact with independent recurring visits when they disagree? A currently gives manual edits priority. How should later edits interact with already scheduled revisions?
+- Which presets should ship? For monthly weekends crossing months, which day determines the month? The combined prototype counts Fridays.
+- How should manual pattern edits interact with independent recurring visits when they disagree? The combined prototype gives manual edits priority. How should later edits interact with already scheduled revisions?
 - Should live totals remain visible throughout editing? Does comparing schedule layers help enough to justify a control?
 
 **Deferred design sessions**
