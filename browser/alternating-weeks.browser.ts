@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
-test("alternating weeks fills the Month and a Sunday-first cycle preview from actual dates", async ({ page }) => {
+test("alternating weeks fills the Month and a Sunday-first Rotation preview from actual dates", async ({ page }) => {
   await openEditor(page);
   await page.getByRole("button", { name: "Alternating weeks" }).click();
 
@@ -79,7 +79,7 @@ test("starting Parent and Exchange time changes apply, while invalid or canceled
     input.value = "";
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  await expect(page.locator("#pattern-error")).toContainText("pattern start");
+  await expect(page.getByText("Enter a valid pattern start and Exchange time.")).toBeVisible();
   await expect(page.getByLabel("Pattern start")).toHaveValue("2027-01-01");
   await expect(page.getByLabel("Exchange time")).toHaveValue("18:30");
   await expect(page.getByRole("table", { name: "January 2027" }).getByRole("cell", { name: /8 January 2027.*6:30 PM/ })).toBeVisible();
@@ -107,5 +107,18 @@ test("undo and redo restore applied edits and a fresh edit clears redo", async (
   await expect(page.getByText("Unassigned", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Unassigned", { exact: true })).toBeVisible();
+});
+
+test("undo restores a changed Calendar start", async ({ page }) => {
+  await openEditor(page, "2027-01-04");
+  await page.getByRole("button", { name: "Alternating weeks" }).click();
+  await page.getByRole("button", { name: "Calendar settings" }).click();
+  await page.getByLabel("Calendar start").fill("2027-01-01");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByRole("table", { name: "January 2027" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("table", { name: "January 2027" }).getByRole("cell", { name: "4 January 2027, Alex", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Calendar settings" }).click();
+  await expect(page.getByLabel("Calendar start")).toHaveValue("2027-01-04");
 });
 

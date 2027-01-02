@@ -3,7 +3,7 @@ import { scheduleStretches } from "./schedule.js";
 import { clip } from "./stretch.js";
 import { countOvernights, summarize } from "./summary.js";
 import { CLOCK_TIME, addDays, isLocalDate, isValidTimezone, localMidnight } from "./time.js";
-import { isParentRole } from "./parent.js";
+import { isParentRole, otherParent } from "./parent.js";
 import type {
   ExportRange,
   LocalDate,
@@ -39,10 +39,16 @@ export interface DraftProjection {
   rules: DraftRule[];
 }
 
-function calculationAnchor(anchor: LocalDate, coverageStart: LocalDate): LocalDate {
+function calculationSchedule(
+  anchor: LocalDate,
+  coverageStart: LocalDate,
+  startingParent: ParentRole,
+): { origin: LocalDate; startingParent: ParentRole } {
+  if (coverageStart >= anchor) return { origin: anchor, startingParent };
   let origin = anchor;
-  while (origin > coverageStart) origin = addDays(origin, -14);
-  return origin;
+  while (origin >= coverageStart) origin = addDays(origin, -14);
+  // Earlier coverage keeps the Exchange on each projected start, including the origin date.
+  return { origin: addDays(origin, -7), startingParent: otherParent(startingParent) };
 }
 
 export function projectDraft(draft: CalendarDraft, range: ExportRange): DraftProjection {
@@ -71,9 +77,10 @@ export function projectDraft(draft: CalendarDraft, range: ExportRange): DraftPro
   const coveredStart = range.startDate < draft.coverageStart ? draft.coverageStart : range.startDate;
   if (coveredStart > range.endDate) return { intervals: [], summary: null, rules: [{ id: rotation.id, type: rotation.type }] };
 
-  const origin = calculationAnchor(rotation.anchor, coveredStart);
+  const calculated = calculationSchedule(rotation.anchor, coveredStart, rotation.startingParent);
+  const origin = calculated.origin;
   const schedule = {
-    startingParent: rotation.startingParent,
+    startingParent: calculated.startingParent,
     exchangeTimes: { default: rotation.exchangeTime },
     rotation: { type: "alternating-weeks" as const },
   };
@@ -81,12 +88,12 @@ export function projectDraft(draft: CalendarDraft, range: ExportRange): DraftPro
   const rangeStart = localMidnight(coveredStart, zone);
   const afterLast = addDays(range.endDate, 1);
   const rangeEnd = localMidnight(afterLast, zone);
-  const open = scheduleStretches(schedule, pattern, zone, {
+  const stretchesThroughClose = scheduleStretches(schedule, pattern, zone, {
     start: rangeStart,
     end: rangeEnd.plus({ milliseconds: 1 }),
   });
-  const stretches = clip(open, { start: rangeStart, end: rangeEnd });
-  const overnights = countOvernights(open, coveredStart, afterLast, zone);
+  const stretches = clip(stretchesThroughClose, { start: rangeStart, end: rangeEnd });
+  const overnights = countOvernights(stretchesThroughClose, coveredStart, afterLast, zone);
   const summary = summarize(stretches, overnights);
   return {
     intervals: summary.intervals,

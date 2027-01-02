@@ -408,6 +408,7 @@ undoButton.onclick = () => {
   if (!previous) return;
   redoStack.push(structuredClone(schedule));
   schedule = previous;
+  if (trial) trial.calendar.start = schedule.coverageStart;
   patternError.textContent = "";
   render();
 };
@@ -416,6 +417,7 @@ redoButton.onclick = () => {
   if (!next) return;
   undoStack.push(structuredClone(schedule));
   schedule = next;
+  if (trial) trial.calendar.start = schedule.coverageStart;
   patternError.textContent = "";
   render();
 };

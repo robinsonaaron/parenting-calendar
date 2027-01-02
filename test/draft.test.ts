@@ -93,6 +93,19 @@ it("keeps the Rotation phase when coverage starts after the pattern", () => {
     .toEqual(projection.intervals);
 });
 
+it("keeps the Exchange time on a backward-projected origin date", () => {
+  const draft: CalendarDraft = {
+    ...coincident,
+    coverageStart: "2026-12-21",
+  };
+  const projection = projectDraft(draft, { startDate: "2026-12-21", endDate: "2026-12-22" });
+
+  expect(projection.intervals).toEqual([
+    { parent: "B", start: "2026-12-21T00:00:00-06:00", end: "2026-12-21T17:00:00-06:00" },
+    { parent: "A", start: "2026-12-21T17:00:00-06:00", end: "2026-12-23T00:00:00-06:00" },
+  ]);
+});
+
 it("returns no intervals or summary for an unassigned draft", () => {
   expect(projectDraft({
     name: "Family calendar",
