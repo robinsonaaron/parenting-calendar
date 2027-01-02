@@ -1,6 +1,6 @@
 # Family setup and Regular Rotation
 
-First implementation scope for [#29](https://github.com/robinsonaaron/parenting-calendar/issues/29) and the Regular Schedule portion of [#28](https://github.com/robinsonaaron/parenting-calendar/issues/28).
+[#29 — Create and edit a Calendar](https://github.com/robinsonaaron/parenting-calendar/issues/29) tracks the first browser release. The [editor design record](../../docs/calendar-editor-design.md) explains the workflow and links to later work.
 
 ## Problem Statement
 
@@ -119,6 +119,6 @@ Test observable behavior at two boundaries. Use fictional Families, explicit dat
 
 ## Further Notes
 
-- The [design record](https://github.com/robinsonaaron/parenting-calendar/blob/3288a8d2a58a6274461e612459e22c622e81822c/docs/calendar-editor-design.md) and combined walkthrough at local commit `06283d7` establish the baseline. The specification is self-contained for contributors without that branch. The prototype is evidence of behavior and uses simulated scheduling.
+- The [original design record](https://github.com/robinsonaaron/parenting-calendar/blob/3288a8d2a58a6274461e612459e22c622e81822c/docs/calendar-editor-design.md) and combined walkthrough at local commit `06283d7` establish the baseline. The specification is self-contained for contributors without that branch. The prototype is evidence of behavior and uses simulated scheduling.
 - First-slice choices for previously open questions are the existing library presets plus custom, visible period totals and the prototype’s manual-edit precedence. Revisit monthly weekend counting, additional presets and layer comparisons separately.
-- First publication will be the boundary for effective-dated revisions. Future work must preserve earlier assignments, scheduled revisions and the published version until explicit republication. The [Rotation continues through overrides](https://github.com/robinsonaaron/parenting-calendar/blob/main/docs/adr/0001-rotation-advances-under-overrides.md).
+- [First publication](../../docs/adr/0003-separate-saving-from-publishing.md) will be the boundary for effective-dated revisions in [#48](https://github.com/robinsonaaron/parenting-calendar/issues/48). Future work must preserve earlier assignments, scheduled revisions and the published version until explicit republication. The [Rotation continues through overrides](https://github.com/robinsonaaron/parenting-calendar/blob/main/docs/adr/0001-rotation-advances-under-overrides.md).
