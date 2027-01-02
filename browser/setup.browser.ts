@@ -9,7 +9,7 @@ test("keyboard setup opens an unassigned Month for two Children", async ({ page 
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Calendar name")).toHaveValue("Family calendar");
   await expect(dialog.getByLabel("Calendar start")).toHaveValue("2027-01-01");
-  await expect(dialog.getByLabel("Timezone")).toHaveValue("America/Chicago");
+  await expect(dialog.getByText("Central Time — Chicago", { exact: true }).filter({ visible: true })).toBeVisible();
   await dialog.getByRole("button", { name: "Add child" }).press("Enter");
   await expect(dialog.getByLabel("Child 2", { exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
@@ -47,12 +47,14 @@ test("settings validate before applying and cancel restores the last Family", as
   await button("Remove child 1").click();
   await expect(field("Child 1")).toHaveValue("Casey");
   await expect(button("Remove child 1")).toBeDisabled();
-  await field("Timezone").fill("+05:00");
+  await page.getByRole("combobox", { name: "Timezone" }).fill("+05:00");
   await button("Apply").click();
   await expect(page.getByRole("alert")).toContainText("Timezone");
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
   await button("Calendar settings").click();
-  await expect(field("Timezone")).toHaveValue("America/Chicago");
+  await expect(page.getByText("Central Time — Chicago", { exact: true }).filter({ visible: true })).toBeVisible();
   await expect(field("Child 1")).toHaveValue("Sam");
   await expect(field("Child 2")).toHaveValue("Casey");
   await field("Parent A").fill("Alex");
@@ -99,4 +101,61 @@ test("a private trial warns before leaving and confirms Start over", async ({ pa
   const [prompt] = await Promise.all([page.waitForEvent("dialog", { timeout: 3000 }), page.reload()]);
   expect(prompt.type()).toBe("beforeunload");
   await expect(name).toHaveValue("Family calendar");
+});
+
+test("search Timezones by city or common name without network requests", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", request => requests.push(request.url()));
+  const picker = page.getByRole("combobox", { name: "Timezone" });
+  await expect(picker).toBeVisible();
+  await picker.fill("new york");
+  await expect(page.getByRole("option", { name: /Eastern Time.*New York.*UTC−05:00/ })).toBeVisible();
+  await picker.press("Enter");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("America/New_York", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Calendar settings" }).click();
+  await picker.fill("central time");
+  await page.getByRole("option", { name: /Central Time.*Chicago.*UTC−06:00/ }).click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("America/New_York", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Calendar settings" }).click();
+  await picker.fill("America/Chicago");
+  await picker.press("Enter");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("America/Chicago", { exact: true })).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("device Timezone stays first and updates its offset without a reload", async ({ page }) => {
+  const picker = page.getByRole("combobox", { name: "Timezone" });
+  await picker.fill("Central Time");
+  await expect(page.getByRole("option").first()).toHaveAccessibleName(/Chicago.*UTC−06:00/);
+  await picker.press("Enter");
+  await picker.press("Tab");
+  await page.clock.setFixedTime(new Date("2027-07-01T12:00:00Z"));
+  await picker.fill("Central Time");
+  await expect(page.getByRole("option").first()).toHaveAccessibleName(/Chicago.*UTC−05:00/);
+  await picker.press("Enter");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("America/Chicago", { exact: true })).toBeVisible();
+});
+
+test("modern and older IANA names and major cities find the same Timezone offline", async ({ page }) => {
+  await page.context().setOffline(true);
+  const picker = page.getByRole("combobox", { name: "Timezone" });
+  for (const [query, expected] of [
+    ["Kolkata", /Kolkata.*UTC\+05:30/],
+    ["Asia/Kolkata", /Kolkata.*UTC\+05:30/],
+    ["America/Menominee", /Menominee.*UTC−06:00/],
+    ["Asia/Calcutta", /Kolkata.*UTC\+05:30/],
+    ["Europe/Kiev", /Kyiv.*UTC\+02:00/],
+    ["Europe/Kyiv", /Kyiv.*UTC\+02:00/],
+    ["Dallas", /Central Time.*Chicago/],
+  ] as const) {
+    await picker.fill(query);
+    await expect(page.getByRole("option").first()).toHaveAccessibleName(expected);
+  }
+  await picker.press("Enter");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("America/Chicago", { exact: true })).toBeVisible();
 });

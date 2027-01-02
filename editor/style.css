@@ -73,3 +73,29 @@ footer { border-top: 1px solid #dce4df; padding-top: 16px; margin-top: 18px; jus
   td { height: 8vh; padding: 4px; }
   dialog { padding: 20px; }
 }
+.timezone { margin-top: 14px; }
+.timezone .ts-control {
+  margin-top: 4px;
+  border: 1px solid #bacbc6;
+  border-radius: 8px;
+  padding: 9px 30px 9px 12px;
+  font: 14px/1.45 system-ui, sans-serif;
+  color: inherit;
+}
+.timezone .ts-control::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 7px;
+  height: 7px;
+  border: solid #185d50;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.timezone .focus .ts-control { outline: 3px solid #20836c; outline-offset: 2px; }
+.timezone .ts-dropdown { border-radius: 8px; font-size: 14px; color: #203731; }
+.timezone .ts-dropdown-content { max-height: 200px; }
+.timezone .option { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; }
+.timezone .option span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.timezone .option.active { background: #dff5ec; color: #105c48; }

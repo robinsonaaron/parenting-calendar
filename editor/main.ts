@@ -1,3 +1,4 @@
+import { timezonePicker } from "./timezone.js";
 import { isLocalDate, isValidTimezone } from "../src/time.js";
 import { DateTime } from "luxon";
 import type { Calendar, Child, Parent } from "../src/model.js";
@@ -15,7 +16,7 @@ const dialog = document.querySelector("dialog")!;
 const form = document.querySelector("form")!;
 const calendarName = document.querySelector<HTMLInputElement>("#name")!;
 const start = document.querySelector<HTMLInputElement>("#start")!;
-const zone = document.querySelector<HTMLInputElement>("#zone")!;
+const zone = timezonePicker(document.querySelector<HTMLInputElement>("#zone")!);
 const parentAName = document.querySelector<HTMLInputElement>("#parentAName")!;
 const parentBName = document.querySelector<HTMLInputElement>("#parentBName")!;
 const children = document.querySelector("#children")!;
@@ -95,9 +96,9 @@ form.onsubmit = event => {
   event.preventDefault();
   if (!calendarName.value.trim()) return invalid(calendarName, "Enter a Calendar name.");
   if (!isLocalDate(start.value)) return invalid(start, "Enter a valid Calendar start date.");
-  const timezone = zone.value.trim();
+  const timezone = String(zone.getValue());
   if (!isValidTimezone(timezone)) {
-    return invalid(zone, "Enter an IANA Timezone such as America/Chicago.");
+    return invalid(zone.control_input, "Select a Timezone from the list.");
   }
   const parents: Trial["parents"] = [
     { id: trial?.parents[0].id ?? crypto.randomUUID(), name: parentAName.value.trim() },
@@ -128,7 +129,7 @@ function openSettings() {
   cancel.hidden = !trial;
   calendarName.value = trial?.calendar.name ?? "Family calendar";
   start.value = trial?.calendar.start ?? DateTime.now().toISODate()!;
-  zone.value = trial?.calendar.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  zone.setValue(trial?.calendar.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone, true);
   parentAName.value = trial?.parents[0].name ?? "";
   parentBName.value = trial?.parents[1].name ?? "";
   children.replaceChildren();

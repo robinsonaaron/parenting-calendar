@@ -34,8 +34,10 @@
   "homepage": "https://github.com/robinsonaaron/parenting-calendar#readme",
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
+    "@vvo/tzdb": "^6.212.0",
     "ical-generator": "^11.1.5",
-    "luxon": "^3.7.2"
+    "luxon": "^3.7.2",
+    "tom-select": "^2.7.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
