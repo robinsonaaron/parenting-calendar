@@ -1,8 +1,8 @@
 # Calendar creation and editing decisions
 
-**Accepted starting point for family setup and Regular Rotation.** The combined prototype at `06283d7` brings together **A · Unified editor** for the workflow and **B · Split days** for the calendar surface. Use the combined walkthrough below as the reference for the first implementation specification.
+[#29 — Create and edit a Calendar](https://github.com/robinsonaaron/parenting-calendar/issues/29) tracks Family setup and Regular Rotation. The [first-release spec](../.scratch/family-setup-and-regular-rotation/spec.md) defines what to build. [#28](https://github.com/robinsonaaron/parenting-calendar/issues/28) preserves the original editor proposal and is superseded.
 
-This record connects [#28, visual Calendar editor](https://github.com/robinsonaaron/parenting-calendar/issues/28) and [#29, Calendar creation](https://github.com/robinsonaaron/parenting-calendar/issues/29). The walkthrough covered family setup and Regular Rotation only. Other tabs remain visible but disabled in the combined study.
+The combined prototype at `06283d7` brings together **A · Unified editor** for the workflow and **B · Split days** for the calendar surface. The walkthrough covered Family setup and Regular Rotation. Other tabs remain visible but disabled in the combined study.
 
 ## Where to find the prototypes
 
@@ -16,10 +16,10 @@ All three studies use fictional data and reset on refresh. Keep the code on the 
 
 ## New Calendar workflow
 
-1. Open a private draft with a family setup dialog over a blank Calendar. Suggest a name, today's date and the device Timezone. Start with two Parents and one Child. Names are optional. Allow more Children who share the schedule. Return to these details through **Calendar settings**.
+1. Open a private Calendar Draft with a family setup dialog over a blank Calendar. Suggest a name, today's date and the device Timezone. Start with two Parents and one Child. Names are optional. Allow more Children who share the schedule. Omit addresses and invitations. Ask for a birth date only when scheduling an automatic birthday Holiday in a later release. Return to these details through **Calendar settings**.
 2. Continue directly to **Schedule → Regular Rotation** in the same editor. Leave dates unassigned and totals hidden until a Rotation is chosen. A separate Family tab, completion checklist and transition into another editor added friction.
-3. Keep **Schedule**, **Holidays** and **One-Time Changes** as the top-level tabs. Schedule contains **Regular Rotation** and **Seasonal Rotations**. The active section tells the owner what an edit affects. This supersedes the original editor's default of changing only the selected occurrence.
-4. Allow local preview before registration. Applied edits belong to a private draft. Publishing is explicit. The original local JSON save flow was exploratory. The product direction is a hosted Calendar with a local trial.
+3. Keep **Schedule**, **Holidays** and **One-Time Changes** as the top-level tabs. Schedule contains **Regular Rotation** and **Seasonal Rotations**. **Regular Rotation** is the editor label for configuring the Regular Schedule. The active section tells the owner what an edit affects. This supersedes the original editor's default of changing only the selected occurrence.
+4. Allow local preview before registration. Applied edits belong to a private draft. Publishing is explicit. The original local JSON save flow was exploratory. The trial stays in memory on the device. [Hosted storage](adr/0002-hosted-calendar-storage.md) is planned for signed-in Calendar Owners.
 
 ## Calendar surface
 
@@ -34,7 +34,7 @@ All three studies use fictional data and reset on refresh. Keep the code on the 
 
 **Keep the sidebar focused.** Put the read-only preview directly below the pattern name, above the editable fields. Match the main Calendar’s Sunday–Saturday columns. Leave cells outside the cycle blank. A 14-day cycle starting Friday, January 1, 2027 ends Thursday, January 14. It occupies three rows with five leading blanks and two trailing blanks.
 
-Keep actions where they are used. Omit the separate **Assign repeating time** and **Restore pattern** buttons. Keep **Add recurring parenting time** for a visit with its own frequency. Keep simulation controls under **Prototype tools**.
+Keep actions where they are used. Omit the separate **Assign repeating time** and **Restore pattern** buttons. Keep **Add recurring parenting time** for a visit with its own frequency. Simulation controls belong only in the prototype.
 
 **Follow the Exchange’s own recurrence.** Clicking or dragging a divider edits the rule that produced that Exchange. Use the same rule for the live preview, confirmation and applied edit. Show the current time, proposed weekday and time, how often it repeats, the next actual occurrence and the effective scope. Update the summary as the owner adjusts the fields. Cancel leaves the schedule unchanged.
 
@@ -61,16 +61,22 @@ Keep actions where they are used. Omit the separate **Assign repeating time** an
 
 **Preserve history.** Before first publication, regular edits apply throughout the draft. After first publication, choose an effective date for a new Regular Schedule revision or explicitly correct history. Preserve earlier assignments and keep the existing published version unchanged until republished. The creation prototype simulates one revision. The [Rotation continues through overrides](adr/0001-rotation-advances-under-overrides.md).
 
-## Still open
+## First-release decisions and later work
 
-**Regular Rotation questions**
+The first release offers the six named Rotations and a custom Rotation. A manual pattern edit takes precedence over an independent recurring visit, which takes precedence over the base Rotation. Show live totals for the covered dates in the displayed month or week. Hide totals when no time is assigned.
 
-- Which presets should ship? For monthly weekends crossing months, which day determines the month? The combined prototype counts Fridays.
-- How should manual pattern edits interact with independent recurring visits when they disagree? The combined prototype gives manual edits priority. How should later edits interact with already scheduled revisions?
-- Should live totals remain visible throughout editing? Does comparing schedule layers help enough to justify a control?
+Later design questions include the following.
 
-**Deferred design sessions**
+- **Rotation choices.** If more presets are added, should the sidebar group weekly, alternating, equal Parenting Time, monthly and custom patterns? For a weekend spanning two months, which day determines the month? The combined prototype counts Fridays.
+- **Comparisons.** Would comparing schedule layers help parents verify the result?
+- **Seasonal Rotations.** How should the editor handle different school schedules? Keep clock times for now because school-relative Exchanges can vary by school.
+- **[Holidays (#46)](https://github.com/robinsonaaron/parenting-calendar/issues/46).** How should the editor handle missing school dates and retain decisions about overlapping Holidays across years? Use the Easter example from B to test reopening a conflict.
+- **[One-Time Changes (#47)](https://github.com/robinsonaaron/parenting-calendar/issues/47).** How should a parent add an optional description, edit a range from any affected day and see the underlying assignments restored on deletion?
 
-- Seasonal Rotations and Holidays, including missing school dates, school-relative Exchanges and how to retain decisions about overlapping Holidays across years. B's Easter example is a reference for resolving and reopening a conflict.
-- One-Time Changes, including optional descriptions, editing a range from any affected day and restoring underlying assignments on deletion. Preserve these ideas from B for review.
-- Publication review, sharing, subscriptions and recovery. Prototype controls do not establish production behavior or grant access.
+## Hosted Calendars
+
+These decisions guide future design. The local trial has no hosted persistence, publication or sharing.
+
+- [Switching Calendars (#30)](https://github.com/robinsonaaron/parenting-calendar/issues/30) must account for independent Calendar Drafts. [Saving and publishing](adr/0003-separate-saving-from-publishing.md) explains why a duplicate starts unpublished with no inherited access.
+- [Revisions after publication (#48)](https://github.com/robinsonaaron/parenting-calendar/issues/48) must preserve Published Versions. How should a new effective date interact with revisions already scheduled? How should the Calendar Owner review a correction before republishing?
+- [Web sharing (#31)](https://github.com/robinsonaaron/parenting-calendar/issues/31) and [iCalendar delivery (#32)](https://github.com/robinsonaaron/parenting-calendar/issues/32) follow the [access and visibility rules](adr/0004-separate-viewer-and-subscription-access.md). The Calendar Owner can revoke a Calendar Subscription independently of a Calendar Viewer’s web access.

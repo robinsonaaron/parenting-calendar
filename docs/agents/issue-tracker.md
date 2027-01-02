@@ -14,7 +14,7 @@ Add new issues to the private [Parenting Calendar board](https://github.com/user
 
 ## Legacy tickets
 
-[Original files](https://github.com/robinsonaaron/parenting-calendar/tree/22ed4ecf62606184c06ff8899357d45e723ae1dc/.scratch/parenting-time-calendar/issues) are preserved in Git history. Legacy tickets 01–17 correspond in order to GitHub issues #16–#32. For example, the visual editor is [#28](https://github.com/robinsonaaron/parenting-calendar/issues/28), formerly ticket 13. Use GitHub numbers in PRs and new references.
+[Original files](https://github.com/robinsonaaron/parenting-calendar/tree/22ed4ecf62606184c06ff8899357d45e723ae1dc/.scratch/parenting-time-calendar/issues) are preserved in Git history. Legacy tickets 01–17 correspond in order to GitHub issues #16–#32. Legacy ticket 13 became [#28](https://github.com/robinsonaaron/parenting-calendar/issues/28), now superseded. Track first-release Calendar creation and editing in [#29](https://github.com/robinsonaaron/parenting-calendar/issues/29). Use GitHub numbers in PRs and new references.
 
 ## Conventions
 

@@ -9,8 +9,29 @@ The **Parents**, the **Children**, and the **Calendars** that schedule them. A *
 _Avoid_: household, account, user
 
 **Calendar**:
-One complete, named schedule inside a **Family**: the two **Parents** it uses as **Parent A** and **Parent B**, the one or more **Children** it covers, a **Timezone**, a **Regular Schedule**, **Seasonal Schedules**, **Holidays**, and **One-Time Changes**. **Parents** and **Children** live in the **Family**; a **Calendar** refers to them. Several **Calendars** may cover the same **Children**, such as drafts; nothing marks one as active. Duplicating a **Calendar** adds a copy to the same **Family**; the copy is independent afterward.
+One complete, named schedule inside a **Family**: the two **Parents** it uses as **Parent A** and **Parent B**, the one or more **Children** it covers, a **Timezone**, a **Regular Schedule**, **Seasonal Schedules**, **Holidays**, and **One-Time Changes**. **Parents** and **Children** live in the **Family**; a **Calendar** refers to them. Several **Calendars** may cover the same **Children**, for example to compare alternative schedules. Duplicating a **Calendar** adds a copy to the same **Family**; the copy is independent afterward.
 _Avoid_: schedule definition, plan, profile
+
+**Calendar Owner**:
+The one person who can edit, publish and share a **Calendar**. Either **Parent** can appear on the schedule without having an account.
+
+**Calendar Viewer**:
+A person the **Calendar Owner** gives read-only web access to selected details of the **Published Calendar**.
+
+**Calendar Draft**:
+The single private working version of a **Calendar**. It can be incomplete, including a blank Calendar with no **Rotation**. The local trial keeps it in memory. Saving a hosted draft preserves edits without changing what **Calendar Viewers** see.
+
+**Published Calendar**:
+The **Published Version** currently available to **Calendar Viewers** and subscriptions. A **Calendar** has at most one **Published Calendar** and may have none.
+
+**Published Version**:
+A record of the schedule and **Publication Range** the **Calendar Owner** released at one point in time. Later corrections and withdrawal preserve that record.
+
+**Publication Range**:
+The span of dates the **Calendar Owner** chooses to publish, throughout which **Parenting Time** must be fully determined. The **Calendar Draft** may extend beyond it.
+
+**Calendar Subscription**:
+An independently revocable feed of selected information from the **Published Calendar** for use in another calendar app. It can include both **Parents**’ **Parenting Time**, one **Parent**’s **Parenting Time**, or only **Exchanges**.
 
 **Parent**:
 An adult in a **Family** who shares **Parenting Time** with **Children**. Each **Calendar** uses exactly two **Parents**. A **Parent** may have a **Name**.
